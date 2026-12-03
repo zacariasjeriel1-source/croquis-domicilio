@@ -651,7 +651,7 @@
       observaciones: '',
       propertyPhotos: [],
       mapImage: null,
-      satZoom: 18,
+      satZoom: 19,
       lastCoords: null
     };
 
@@ -924,7 +924,7 @@
 
     function changeSatelliteZoom(delta) {
       if (!state.lastCoords) return;
-      const nextZoom = Math.min(19, Math.max(14, state.satZoom + delta));
+      const nextZoom = Math.min(21, Math.max(14, state.satZoom + delta));
       if (nextZoom === state.satZoom) return;
       state.satZoom = nextZoom;
       const badge = document.getElementById('satZoomBadge');
@@ -932,7 +932,7 @@
       generateSatelliteImageFromCoords(state.lastCoords.lat, state.lastCoords.lng, state.satZoom, false);
     }
 
-    async function generateSatelliteImageFromCoords(lat, lng, zoom = 18, notify = true) {
+    async function generateSatelliteImageFromCoords(lat, lng, zoom = 19, notify = true) {
       if (isNaN(lat) || isNaN(lng)) return;
       state.lastCoords = { lat, lng };
       state.satZoom = zoom;
@@ -942,23 +942,29 @@
 
       const width = 960;
       const height = 560;
-      const tileSize = 256;
-      const center = latLngToTilePoint(lat, lng, zoom);
+      const baseTileSize = 256;
+      // Esri World Imagery ofrece resolución nativa hasta nivel 19; para niveles 20-21 aplicamos super-zoom 2x/4x sobre las teselas 19
+      const fetchZoom = Math.min(19, zoom);
+      const zoomScaleFactor = Math.pow(2, zoom - fetchZoom);
+      const effectiveTileSize = baseTileSize * zoomScaleFactor;
+      const center = latLngToTilePoint(lat, lng, fetchZoom);
 
       const centerTileX = Math.floor(center.x);
       const centerTileY = Math.floor(center.y);
-      const offsetPxX = (center.x - centerTileX) * tileSize;
-      const offsetPxY = (center.y - centerTileY) * tileSize;
+      const offsetPxX = (center.x - centerTileX) * effectiveTileSize;
+      const offsetPxY = (center.y - centerTileY) * effectiveTileSize;
 
       const canvas = document.createElement('canvas');
       canvas.width = width;
       canvas.height = height;
       const ctx = canvas.getContext('2d');
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
 
       ctx.fillStyle = '#0f172a';
       ctx.fillRect(0, 0, width, height);
 
-      const maxTile = Math.pow(2, zoom) - 1;
+      const maxTile = Math.pow(2, fetchZoom) - 1;
       const tilePromises = [];
 
       for (let dx = -2; dx <= 2; dx++) {
@@ -967,14 +973,14 @@
           const ty = centerTileY + dy;
           if (tx < 0 || ty < 0 || tx > maxTile || ty > maxTile) continue;
 
-          const drawX = Math.round(width / 2 - offsetPxX + dx * tileSize);
-          const drawY = Math.round(height / 2 - offsetPxY + dy * tileSize);
-          const satUrl = `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${zoom}/${ty}/${tx}`;
+          const drawX = Math.round(width / 2 - offsetPxX + dx * effectiveTileSize);
+          const drawY = Math.round(height / 2 - offsetPxY + dy * effectiveTileSize);
+          const satUrl = `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${fetchZoom}/${ty}/${tx}`;
 
           tilePromises.push(
             loadTileWithCors(satUrl).then((tileImg) => {
               if (tileImg) {
-                ctx.drawImage(tileImg, drawX, drawY, tileSize, tileSize);
+                ctx.drawImage(tileImg, drawX, drawY, effectiveTileSize, effectiveTileSize);
               }
             })
           );
@@ -982,6 +988,35 @@
       }
 
       await Promise.all(tilePromises);
+
+      // Si alguna tesela en nivel 19 no tiene cobertura rural, rellenar con nivel 17 de respaldo
+      const centerPixel = ctx.getImageData(Math.floor(width / 2), Math.floor(height / 2), 1, 1).data;
+      if (centerPixel[0] === 15 && centerPixel[1] === 23 && centerPixel[2] === 42) {
+        const fbZoom = 17;
+        const fbScale = Math.pow(2, zoom - fbZoom);
+        const fbTileSize = baseTileSize * fbScale;
+        const fbCenter = latLngToTilePoint(lat, lng, fbZoom);
+        const fbCX = Math.floor(fbCenter.x);
+        const fbCY = Math.floor(fbCenter.y);
+        const fbOffX = (fbCenter.x - fbCX) * fbTileSize;
+        const fbOffY = (fbCenter.y - fbCY) * fbTileSize;
+        const fbPromises = [];
+        for (let dx = -2; dx <= 2; dx++) {
+          for (let dy = -2; dy <= 2; dy++) {
+            const tx = fbCX + dx;
+            const ty = fbCY + dy;
+            const drawX = Math.round(width / 2 - fbOffX + dx * fbTileSize);
+            const drawY = Math.round(height / 2 - fbOffY + dy * fbTileSize);
+            const fbUrl = `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${fbZoom}/${ty}/${tx}`;
+            fbPromises.push(
+              loadTileWithCors(fbUrl).then((tileImg) => {
+                if (tileImg) ctx.drawImage(tileImg, drawX, drawY, fbTileSize, fbTileSize);
+              })
+            );
+          }
+        }
+        await Promise.all(fbPromises);
+      }
 
       // Dibujar retícula sutil y pin rojo de ubicación exacta en el centro
       const cx = width / 2;
@@ -2251,7 +2286,7 @@
       state.propertyPhotos = [];
       state.mapImage = null;
       state.lastCoords = null;
-      state.satZoom = 18;
+      state.satZoom = 19;
 
       document.getElementById('inputCliente').value = '';
       document.getElementById('inputCoordenadas').value = '';
