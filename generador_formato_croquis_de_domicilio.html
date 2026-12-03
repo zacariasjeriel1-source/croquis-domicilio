@@ -1,0 +1,2075 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Croquis de Domicilio | Generador Word Editable</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- docx Library (UMD bundle for browser generation of real .docx files) -->
+  <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
+
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            glass: {
+              bg: 'rgba(17, 24, 39, 0.72)',
+              card: 'rgba(30, 41, 59, 0.65)',
+              border: 'rgba(255, 255, 255, 0.12)',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #070b14;
+      background-image:
+        radial-gradient(circle at 15% 15%, rgba(56, 189, 248, 0.14), transparent 35%),
+        radial-gradient(circle at 85% 25%, rgba(99, 102, 241, 0.16), transparent 40%),
+        radial-gradient(circle at 50% 90%, rgba(16, 185, 129, 0.10), transparent 40%);
+      background-attachment: fixed;
+      color: #f8fafc;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .liquid-glass {
+      background: rgba(15, 23, 42, 0.68);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.55);
+    }
+
+    .liquid-card {
+      background: rgba(30, 41, 59, 0.55);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+    }
+
+    .input-glass {
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      transition: all 0.2s ease;
+    }
+
+    .input-glass:focus {
+      outline: none;
+      border-color: #38bdf8;
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2);
+    }
+
+    /* Vista previa estilo hoja Word formal */
+    .word-sheet {
+      background: #ffffff;
+      color: #000000;
+      font-family: Arial, Helvetica, sans-serif;
+      box-shadow: 0 14px 35px rgba(0, 0, 0, 0.6);
+    }
+
+    .word-table {
+      width: 100%;
+      border-collapse: collapse;
+      border: 1.5px solid #000000;
+    }
+
+    .word-table td, .word-table th {
+      border: 1px solid #000000;
+      padding: 6px 8px;
+      vertical-align: middle;
+    }
+
+    /* Animaciones suaves */
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .animate-step {
+      animation: fadeSlideUp 0.28s ease-out forwards;
+    }
+
+    /* Ocultar scrollbar en tabs horizontales */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col pb-24">
+
+  <!-- Barra Superior Sticky -->
+  <header class="sticky top-0 z-40 liquid-glass border-b border-white/10 px-4 py-3">
+    <div class="max-w-3xl mx-auto flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-400 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/25">
+          <i data-lucide="file-text" class="w-5 h-5 text-white"></i>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-white leading-tight">
+            Croquis de Domicilio
+          </h1>
+          <p class="text-xs text-slate-400">Generador de Word Editable (.docx)</p>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        id="btnResetAll"
+        title="Reiniciar formulario"
+        class="p-2.5 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 text-slate-300 border border-white/10 transition flex items-center gap-1.5 text-xs font-medium"
+      >
+        <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+        <span class="hidden sm:inline">Nuevo</span>
+      </button>
+    </div>
+
+    <!-- Indicador de Pasos (Stepper) -->
+    <div class="max-w-3xl mx-auto mt-3">
+      <div class="grid grid-cols-3 gap-2">
+        <button
+          type="button"
+          onclick="goToStep(1)"
+          id="stepTab1"
+          class="step-tab flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl text-xs sm:text-sm font-semibold transition border"
+        >
+          <span class="w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold step-badge">1</span>
+          <span>Datos</span>
+        </button>
+
+        <button
+          type="button"
+          onclick="goToStep(2)"
+          id="stepTab2"
+          class="step-tab flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl text-xs sm:text-sm font-semibold transition border"
+        >
+          <span class="w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold step-badge">2</span>
+          <span>Fotos y Mapa</span>
+        </button>
+
+        <button
+          type="button"
+          onclick="goToStep(3)"
+          id="stepTab3"
+          class="step-tab flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl text-xs sm:text-sm font-semibold transition border"
+        >
+          <span class="w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold step-badge">3</span>
+          <span>Word (.docx)</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast / Notificación Flotante -->
+  <div id="toastContainer" class="fixed top-28 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md pointer-events-none flex flex-col gap-2"></div>
+
+  <!-- Contenido Principal -->
+  <main class="flex-1 max-w-3xl w-full mx-auto px-4 pt-5">
+
+    <!-- ========================================================= -->
+    <!-- PASO 1: DATOS DEL EXPEDIENTE                              -->
+    <!-- ========================================================= -->
+    <section id="step1Section" class="animate-step space-y-4">
+      <div class="liquid-glass rounded-2xl p-5 sm:p-6 space-y-5">
+        <div class="flex items-start gap-3">
+          <div class="p-2.5 rounded-xl bg-sky-500/15 text-sky-400 border border-sky-400/20">
+            <i data-lucide="user-check" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h2 class="text-lg font-bold text-white">1. Datos del Expediente</h2>
+            <p class="text-xs sm:text-sm text-slate-400 mt-0.5">
+              Ingresa el nombre del asesor y del cliente para rellenar automáticamente los encabezados del formato.
+            </p>
+          </div>
+        </div>
+
+        <!-- Campo 1: Asesor de Crédito -->
+        <div class="space-y-1.5">
+          <label for="inputAsesor" class="block text-xs font-semibold uppercase tracking-wider text-sky-300">
+            Nombre del Asesor de Crédito <span class="text-rose-400">*</span>
+          </label>
+          <div class="relative">
+            <input
+              type="text"
+              id="inputAsesor"
+              placeholder="Ej. JUAN ABELARDO RODRIGUEZ"
+              value="JUAN ABELARDO RODRIGUEZ"
+              class="w-full input-glass rounded-xl px-4 py-3.5 text-sm sm:text-base text-white placeholder-slate-500 uppercase font-medium"
+            />
+            <button
+              type="button"
+              onclick="clearInput('inputAsesor')"
+              title="Limpiar campo"
+              class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-1.5"
+            >
+              <i data-lucide="x-circle" class="w-4 h-4"></i>
+            </button>
+          </div>
+          <p class="text-[11px] text-slate-400">Se guardará automáticamente para tus próximos croquis.</p>
+        </div>
+
+        <!-- Campo 2: Cliente / Solicitante -->
+        <div class="space-y-1.5">
+          <label for="inputCliente" class="block text-xs font-semibold uppercase tracking-wider text-emerald-300">
+            Nombre del Cliente / Solicitante <span class="text-rose-400">*</span>
+          </label>
+          <div class="relative">
+            <input
+              type="text"
+              id="inputCliente"
+              placeholder="Ej. MARIA ELENA PEREZ GOMEZ"
+              class="w-full input-glass rounded-xl px-4 py-3.5 text-sm sm:text-base text-white placeholder-slate-500 uppercase font-medium"
+            />
+            <button
+              type="button"
+              onclick="clearInput('inputCliente')"
+              title="Limpiar campo"
+              class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-1.5"
+            >
+              <i data-lucide="x-circle" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Campo 3: Coordenadas GPS (Bloque 3 del formato) -->
+        <div class="space-y-2.5 pt-1 border-t border-white/10">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label for="inputCoordenadas" class="block text-xs font-semibold uppercase tracking-wider text-slate-300">
+              Ubicación / Coordenadas Exactas
+            </label>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                id="btnGetGPS"
+                class="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 hover:bg-emerald-500/30 active:scale-95 transition"
+              >
+                <i data-lucide="locate-fixed" class="w-3.5 h-3.5"></i>
+                <span>GPS Satélite</span>
+              </button>
+              <button
+                type="button"
+                onclick="pasteCoordsFromClipboard()"
+                class="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-sky-500/20 text-sky-300 border border-sky-400/30 hover:bg-sky-500/30 active:scale-95 transition"
+              >
+                <i data-lucide="clipboard-paste" class="w-3.5 h-3.5"></i>
+                <span>Pegar de Maps</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="flex gap-2">
+            <input
+              type="text"
+              id="inputCoordenadas"
+              placeholder="Pega enlace/coordenadas de Maps o escribe lugar (ej. Zona 1, Santa Cruz del Quiché)"
+              class="flex-1 input-glass rounded-xl px-4 py-3 text-sm text-white placeholder-slate-500"
+            />
+            <button
+              type="button"
+              id="btnSearchPlace"
+              onclick="searchLocationByQuery()"
+              title="Buscar coordenadas del lugar escrito"
+              class="px-3.5 py-3 rounded-xl bg-indigo-500/25 hover:bg-indigo-500/35 text-indigo-200 border border-indigo-400/30 text-xs font-semibold flex items-center gap-1.5 active:scale-95 transition shrink-0"
+            >
+              <i data-lucide="search" class="w-4 h-4"></i>
+              <span>Buscar</span>
+            </button>
+            <button
+              type="button"
+              onclick="copyCoordsToClipboard()"
+              title="Copiar coordenadas"
+              class="px-3 py-3 rounded-xl bg-white/10 hover:bg-white/15 text-slate-200 border border-white/15 text-xs font-semibold flex items-center gap-1.5 active:scale-95 transition shrink-0"
+            >
+              <i data-lucide="copy" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <!-- Resultados de búsqueda de dirección/aldea -->
+          <div id="placeResultsBox" class="hidden rounded-xl bg-slate-900/95 border border-indigo-400/30 divide-y divide-white/10 overflow-hidden"></div>
+
+          <div class="rounded-xl bg-slate-900/60 border border-white/10 p-3 space-y-2">
+            <p class="text-[11px] text-slate-300 leading-relaxed">
+              <strong class="text-emerald-300">¿Cómo obtener tu punto exacto en 5 segundos?</strong><br/>
+              1. Abre <a id="btnOpenGoogleMapsExt" href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer" class="underline text-sky-300 font-semibold">Google Maps</a>, mantén presionada tu ubicación exacta, copia las coordenadas o comparte el enlace y presiona <strong class="text-sky-300">"Pegar de Maps"</strong>.<br/>
+              2. O toma una foto con ubicación activada en el Paso 2 y las coordenadas se llenarán solas.
+            </p>
+          </div>
+        </div>
+
+        <!-- Campo 4: Observaciones -->
+        <div class="space-y-1.5 pt-1 border-t border-white/10">
+          <label for="inputObservaciones" class="block text-xs font-semibold uppercase tracking-wider text-slate-300">
+            Observaciones (Opcional)
+          </label>
+          <textarea
+            id="inputObservaciones"
+            rows="2"
+            placeholder="Ej. Casa color blanco de dos niveles frente a tienda..."
+            class="w-full input-glass rounded-xl px-4 py-3 text-sm text-white placeholder-slate-500 resize-none"
+          ></textarea>
+        </div>
+
+        <!-- Botón Siguiente -->
+        <div class="pt-2">
+          <button
+            type="button"
+            onclick="validateAndNextStep1()"
+            class="w-full py-3.5 px-5 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white font-bold text-sm sm:text-base shadow-lg shadow-sky-500/25 active:scale-[0.99] transition flex items-center justify-center gap-2"
+          >
+            <span>Continuar a Fotos y Mapa</span>
+            <i data-lucide="arrow-right" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- PASO 2: SUBIDA Y CLASIFICACIÓN INTELIGENTE DE FOTOS       -->
+    <!-- ========================================================= -->
+    <section id="step2Section" class="hidden animate-step space-y-5">
+      <div class="liquid-glass rounded-2xl p-5 sm:p-6 space-y-4">
+        <div class="flex items-start justify-between gap-3">
+          <div class="flex items-start gap-3">
+            <div class="p-2.5 rounded-xl bg-indigo-500/15 text-indigo-400 border border-indigo-400/20">
+              <i data-lucide="images" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h2 class="text-lg font-bold text-white">2. Fotografías y Mapa Satelital</h2>
+              <p class="text-xs sm:text-sm text-slate-400 mt-0.5">
+                Toma fotos en el lugar o súbelas desde tu galería. Se acomodarán <strong class="text-sky-300">4 fotos verticales por hoja</strong> y el mapa satelital al final.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Botón / Dropzone Principal para subir múltiples fotos + Cámara Directa en Sitio -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <!-- Opción 1: Tomar Foto en el Lugar con la Cámara -->
+          <label
+            for="cameraCaptureInput"
+            class="cursor-pointer rounded-2xl border-2 border-emerald-400/40 bg-emerald-500/10 hover:bg-emerald-500/15 active:bg-emerald-500/20 transition p-5 text-center flex flex-col items-center justify-center"
+          >
+            <input
+              type="file"
+              id="cameraCaptureInput"
+              accept="image/*"
+              capture="environment"
+              class="hidden"
+            />
+            <div class="w-12 h-12 rounded-2xl bg-emerald-500/25 text-emerald-300 flex items-center justify-center mb-2.5 shadow-lg shadow-emerald-500/15">
+              <i data-lucide="camera" class="w-6 h-6"></i>
+            </div>
+            <p class="text-sm sm:text-base font-bold text-white">
+              Tomar Foto en el Lugar
+            </p>
+            <p class="text-xs text-emerald-200/80 mt-1">
+              Abre la cámara del celular para fotografiar el domicilio en sitio
+            </p>
+          </label>
+
+          <!-- Opción 2: Subir desde Galería -->
+          <label
+            for="multiImageInput"
+            id="dropZone"
+            class="cursor-pointer rounded-2xl border-2 border-dashed border-sky-400/40 bg-sky-500/5 hover:bg-sky-500/10 active:bg-sky-500/15 transition p-5 text-center flex flex-col items-center justify-center"
+          >
+            <input
+              type="file"
+              id="multiImageInput"
+              multiple
+              accept="image/*"
+              class="hidden"
+            />
+            <div class="w-12 h-12 rounded-2xl bg-sky-500/20 text-sky-300 flex items-center justify-center mb-2.5">
+              <i data-lucide="upload-cloud" class="w-6 h-6"></i>
+            </div>
+            <p class="text-sm sm:text-base font-bold text-white">
+              Subir desde Galería
+            </p>
+            <p class="text-xs text-slate-400 mt-1">
+              Selecciona varias fotos guardadas o capturas de pantalla
+            </p>
+          </label>
+        </div>
+
+        <!-- Barra de Resumen y Acciones Rápidas -->
+        <div id="quickActionsBar" class="hidden flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/10">
+          <span id="summaryBadge" class="text-xs font-semibold text-sky-300 bg-sky-500/10 px-3 py-1.5 rounded-lg border border-sky-400/20">
+            0 fotos
+          </span>
+          <button
+            type="button"
+            onclick="clearAllPhotos()"
+            class="text-xs font-medium text-rose-300 hover:text-rose-200 px-3 py-1.5 rounded-lg bg-rose-500/10 border border-rose-500/20 flex items-center gap-1.5"
+          >
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            <span>Limpiar todo</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- SECCIÓN A: FOTOS DEL DOMICILIO (4 POR HOJA EN CUADRÍCULA 2x2) -->
+      <div class="liquid-card rounded-2xl p-4 sm:p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-1 rounded-lg bg-sky-500/20 text-sky-300 border border-sky-400/30 text-xs font-bold">
+              FOTOS DEL INMUEBLE (<span id="photoCountLabel">0</span>)
+            </span>
+            <h3 class="text-sm sm:text-base font-bold text-white">Cuadrícula 2×2 por Hoja</h3>
+          </div>
+          <label class="cursor-pointer text-xs font-semibold text-sky-300 hover:text-sky-200 flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-500/15 border border-sky-500/30 active:scale-95 transition">
+            <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
+            <span>Agregar más fotos</span>
+            <input type="file" multiple accept="image/*" class="hidden" onchange="handleAddPropertyPhotos(event)" />
+          </label>
+        </div>
+
+        <p class="text-xs text-slate-400">
+          Todas las fotos del inmueble se ajustan automáticamente a <strong class="text-sky-300">orientación vertical (3:4)</strong> y se agrupan <strong class="text-slate-200">4 por hoja en cuadrícula 2×2</strong>.
+        </p>
+
+        <!-- Contenedor dinámico agrupado por hojas (4 fotos por hoja) -->
+        <div id="photosPagesContainer" class="space-y-4">
+          <div class="rounded-xl bg-slate-950/60 border border-dashed border-white/15 py-10 px-4 text-center">
+            <i data-lucide="camera" class="w-8 h-8 text-slate-600 mx-auto mb-2"></i>
+            <p class="text-xs sm:text-sm text-slate-400">Aún no has agregado fotografías del inmueble.</p>
+            <p class="text-[11px] text-slate-500 mt-1">Se acomodarán automáticamente 4 fotos por cada hoja de Word.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- SECCIÓN B: HOJA FINAL EXCLUSIVA PARA IMAGEN SATELITAL GOOGLE MAPS -->
+      <div class="liquid-card rounded-2xl p-4 sm:p-5 space-y-3 border-emerald-500/30" id="mapSlotCard">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-xs font-bold">
+              HOJA FINAL EXCLUSIVA
+            </span>
+            <h3 class="text-sm sm:text-base font-bold text-white">Imagen Satelital (Maps)</h3>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="cursor-pointer text-xs font-semibold text-emerald-300 hover:text-emerald-200 flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 active:scale-95 transition">
+              <i data-lucide="map" class="w-3.5 h-3.5"></i>
+              <span>Subir captura de Maps</span>
+              <input type="file" accept="image/*" class="hidden" onchange="handleSingleMapUpload(event)" />
+            </label>
+          </div>
+        </div>
+
+        <p class="text-xs text-slate-400">
+          Esta imagen ocupa ella sola la <strong class="text-emerald-300">última hoja en horizontal</strong> junto a las <strong class="text-slate-200">Coordenadas</strong> y <strong class="text-slate-200">Observaciones</strong>.
+        </p>
+
+        <div id="mapSlotPreview" class="relative rounded-xl bg-slate-950/60 border border-white/10 min-h-[180px] flex flex-col items-center justify-center overflow-hidden p-3">
+          <i data-lucide="satellite" class="w-8 h-8 text-slate-600 mb-2"></i>
+          <p class="text-xs text-slate-500">Sin captura satelital asignada</p>
+        </div>
+
+        <div id="mapSlotControls" class="hidden flex items-center justify-between gap-2 pt-1">
+          <button
+            type="button"
+            onclick="rotateMapImage()"
+            class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-xs font-medium text-slate-200 flex items-center gap-1.5"
+          >
+            <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i>
+            <span>Rotar 90°</span>
+          </button>
+
+          <button
+            type="button"
+            onclick="demoteMapToPhotos()"
+            class="px-3 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/30 text-xs font-medium text-sky-300"
+          >
+            Mover a fotos normales
+          </button>
+
+          <button
+            type="button"
+            onclick="removeMapImage()"
+            class="p-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300"
+            title="Quitar imagen satelital"
+          >
+            <i data-lucide="trash-2" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Botones de navegación Paso 2 -->
+      <div class="grid grid-cols-2 gap-3 pt-1">
+        <button
+          type="button"
+          onclick="goToStep(1)"
+          class="py-3.5 px-4 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 font-semibold text-sm flex items-center justify-center gap-2 transition"
+        >
+          <i data-lucide="arrow-left" class="w-4 h-4"></i>
+          <span>Atrás</span>
+        </button>
+
+        <button
+          type="button"
+          onclick="goToStep(3)"
+          class="py-3.5 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-bold text-sm shadow-lg shadow-emerald-500/25 flex items-center justify-center gap-2 transition"
+        >
+          <span>Ver Documento Word</span>
+          <i data-lucide="file-check-2" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- PASO 3: VISTA PREVIA REAL POR HOJAS Y DESCARGA .DOCX      -->
+    <!-- ========================================================= -->
+    <section id="step3Section" class="hidden animate-step space-y-5">
+      <div class="liquid-glass rounded-2xl p-4 sm:p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-bold text-white flex items-center gap-2">
+              <i data-lucide="file-spreadsheet" class="w-5 h-5 text-emerald-400"></i>
+              <span>Documento Listo para Word</span>
+            </h2>
+            <p class="text-xs text-slate-400 mt-0.5">
+              4 fotos verticales por hoja + hoja final horizontal para la imagen satelital de Maps.
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          id="btnDownloadDocx"
+          onclick="generateAndDownloadDocx()"
+          class="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-blue-600 via-indigo-600 to-emerald-600 hover:brightness-110 text-white font-extrabold text-base shadow-xl shadow-indigo-600/30 active:scale-[0.99] transition flex items-center justify-center gap-3"
+        >
+          <i data-lucide="download" class="w-5 h-5"></i>
+          <span>Descargar Word Editable (.docx)</span>
+        </button>
+
+        <div class="flex items-center justify-between text-xs text-slate-400 pt-1">
+          <span class="truncate max-w-[70%]">
+            Archivo: <strong id="previewFileName" class="text-sky-300">Croquis_Domicilio.docx</strong>
+          </span>
+          <button
+            type="button"
+            onclick="goToStep(2)"
+            class="text-sky-400 hover:underline font-semibold flex items-center gap-1"
+          >
+            <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+            <span>Editar fotos</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- VISTA PREVIA VISUAL DINÁMICA DE TODAS LAS HOJAS DEL DOCUMENTO WORD -->
+      <div class="space-y-6">
+        <div class="flex items-center justify-between px-1">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-400">
+            Vista Previa por Hojas Reales
+          </span>
+          <span id="totalPagesBadge" class="text-xs font-bold px-3 py-1 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/30">
+            Total: 2 hojas
+          </span>
+        </div>
+
+        <!-- Aquí se renderizan dinámicamente las hojas 2x2 y la hoja final satelital -->
+        <div id="dynamicWordPagesPreview" class="space-y-6"></div>
+      </div>
+
+      <!-- Botón inferior secundario -->
+      <div class="pt-2 pb-6">
+        <button
+          type="button"
+          onclick="generateAndDownloadDocx()"
+          class="w-full py-4 px-6 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm sm:text-base shadow-lg shadow-emerald-600/25 flex items-center justify-center gap-2 transition"
+        >
+          <i data-lucide="file-down" class="w-5 h-5"></i>
+          <span>Descargar Archivo Word (.docx)</span>
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // =========================================================================
+    // ESTADO GLOBAL Y NAVEGACIÓN DE PASOS
+    // =========================================================================
+    const state = {
+      currentStep: 1,
+      asesor: 'JUAN ABELARDO RODRIGUEZ',
+      cliente: '',
+      coordenadas: '',
+      observaciones: '',
+      propertyPhotos: [],
+      mapImage: null
+    };
+
+    function goToStep(stepNumber) {
+      state.currentStep = stepNumber;
+
+      for (let i = 1; i <= 3; i++) {
+        const sec = document.getElementById(`step${i}Section`);
+        const tab = document.getElementById(`stepTab${i}`);
+        if (!sec || !tab) continue;
+
+        const badge = tab.querySelector('.step-badge');
+        if (i === stepNumber) {
+          sec.classList.remove('hidden');
+          tab.className = 'step-tab flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl text-xs sm:text-sm font-semibold transition border bg-sky-500/20 border-sky-400/50 text-white shadow-sm';
+          if (badge) badge.className = 'w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold step-badge bg-sky-400 text-slate-950';
+        } else {
+          sec.classList.add('hidden');
+          tab.className = 'step-tab flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl text-xs sm:text-sm font-semibold transition border bg-white/5 border-white/10 text-slate-400 hover:text-slate-200';
+          if (badge) badge.className = 'w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold step-badge bg-white/10 text-slate-300';
+        }
+      }
+
+      if (stepNumber === 3) {
+        updateDocumentPreview();
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function validateAndNextStep1() {
+      const asesorInput = document.getElementById('inputAsesor');
+      const clienteInput = document.getElementById('inputCliente');
+
+      state.asesor = (asesorInput?.value || '').trim();
+      state.cliente = (clienteInput?.value || '').trim();
+
+      if (!state.asesor) {
+        showToast('Por favor ingresa el nombre del Asesor de Crédito.', 'warning');
+        asesorInput?.focus();
+        return;
+      }
+
+      if (!state.cliente) {
+        showToast('Por favor ingresa el nombre del Cliente / Solicitante.', 'warning');
+        clienteInput?.focus();
+        return;
+      }
+
+      try {
+        localStorage.setItem('croquis_asesor_default', state.asesor);
+      } catch (e) {}
+
+      goToStep(2);
+    }
+
+    function clearInput(inputId) {
+      const el = document.getElementById(inputId);
+      if (!el) return;
+      el.value = '';
+      el.focus();
+      if (inputId === 'inputAsesor') state.asesor = '';
+      if (inputId === 'inputCliente') state.cliente = '';
+      updateDocumentPreview();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      try {
+        const savedAsesor = localStorage.getItem('croquis_asesor_default');
+        if (savedAsesor) {
+          state.asesor = savedAsesor;
+          const asesorEl = document.getElementById('inputAsesor');
+          if (asesorEl) asesorEl.value = savedAsesor;
+        }
+      } catch (e) {}
+
+      const inputAsesor = document.getElementById('inputAsesor');
+      const inputCliente = document.getElementById('inputCliente');
+      const inputCoordenadas = document.getElementById('inputCoordenadas');
+      const inputObservaciones = document.getElementById('inputObservaciones');
+      const btnGetGPS = document.getElementById('btnGetGPS');
+      const btnResetAll = document.getElementById('btnResetAll');
+      const multiImageInput = document.getElementById('multiImageInput');
+      const cameraCaptureInput = document.getElementById('cameraCaptureInput');
+      const dropZone = document.getElementById('dropZone');
+
+      if (inputAsesor) {
+        inputAsesor.addEventListener('input', (e) => {
+          state.asesor = e.target.value;
+          try {
+            localStorage.setItem('croquis_asesor_default', state.asesor);
+          } catch (err) {}
+          updateDocumentPreview();
+        });
+      }
+
+      if (inputCliente) {
+        inputCliente.addEventListener('input', (e) => {
+          state.cliente = e.target.value;
+          updateDocumentPreview();
+        });
+      }
+
+      if (inputCoordenadas) {
+        inputCoordenadas.addEventListener('input', (e) => {
+          const val = e.target.value;
+          const extracted = extractCoordsFromText(val);
+          state.coordenadas = extracted || val;
+          updateGoogleMapsLink(state.coordenadas);
+          updateDocumentPreview();
+        });
+
+        inputCoordenadas.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            searchLocationByQuery();
+          }
+        });
+      }
+
+      if (inputObservaciones) {
+        inputObservaciones.addEventListener('input', (e) => {
+          state.observaciones = e.target.value;
+          updateDocumentPreview();
+        });
+      }
+
+      if (btnGetGPS) btnGetGPS.addEventListener('click', captureCurrentGPS);
+      if (btnResetAll) btnResetAll.addEventListener('click', resetApplication);
+
+      if (multiImageInput) {
+        multiImageInput.addEventListener('change', async (e) => {
+          const files = Array.from(e.target.files || []);
+          if (files.length > 0) await processMultipleFiles(files);
+          e.target.value = '';
+        });
+      }
+
+      if (cameraCaptureInput) {
+        cameraCaptureInput.addEventListener('change', async (e) => {
+          const files = Array.from(e.target.files || []);
+          if (files.length > 0) await handleAddPropertyPhotos(e);
+        });
+      }
+
+      if (dropZone) {
+        dropZone.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          dropZone.classList.add('border-sky-400', 'bg-sky-500/15');
+        });
+        dropZone.addEventListener('dragleave', () => {
+          dropZone.classList.remove('border-sky-400', 'bg-sky-500/15');
+        });
+        dropZone.addEventListener('drop', async (e) => {
+          e.preventDefault();
+          dropZone.classList.remove('border-sky-400', 'bg-sky-500/15');
+          const files = Array.from(e.dataTransfer?.files || []).filter((f) => f.type.startsWith('image/'));
+          if (files.length > 0) await processMultipleFiles(files);
+        });
+      }
+
+      goToStep(1);
+      renderMediaManagerUI();
+      updateDocumentPreview();
+      if (window.lucide) lucide.createIcons();
+    });
+
+    // =========================================================================
+    // OBTENER UBICACIÓN EXACTA (GPS REAL + BÚSQUEDA DE DIRECCIÓN + ENLACE MAPS + EXIF)
+    // =========================================================================
+    function extractCoordsFromText(text) {
+      if (!text) return null;
+      // Detecta patrones de URL de Google Maps (@lat,lng o ?q=lat,lng o !3dlat!4dlng) o texto plano "lat, lng"
+      const atMatch = text.match(/@(-?\d{1,2}\.\d+),\s*(-?\d{1,3}\.\d+)/);
+      if (atMatch) return `${parseFloat(atMatch[1]).toFixed(6)}, ${parseFloat(atMatch[2]).toFixed(6)}`;
+
+      const qMatch = text.match(/[?&](?:q|ll|query)=(-?\d{1,2}\.\d+),\s*(-?\d{1,3}\.\d+)/);
+      if (qMatch) return `${parseFloat(qMatch[1]).toFixed(6)}, ${parseFloat(qMatch[2]).toFixed(6)}`;
+
+      const dMatch = text.match(/!3d(-?\d{1,2}\.\d+)!4d(-?\d{1,3}\.\d+)/);
+      if (dMatch) return `${parseFloat(dMatch[1]).toFixed(6)}, ${parseFloat(dMatch[2]).toFixed(6)}`;
+
+      const plainMatch = text.match(/(-?\d{1,2}\.\d{3,})\s*[,;\s]\s*(-?\d{1,3}\.\d{3,})/);
+      if (plainMatch) return `${parseFloat(plainMatch[1]).toFixed(6)}, ${parseFloat(plainMatch[2]).toFixed(6)}`;
+
+      return null;
+    }
+
+    function updateGoogleMapsLink(rawCoords) {
+      const link = document.getElementById('btnOpenGoogleMapsExt');
+      if (!link) return;
+
+      const coords = extractCoordsFromText(rawCoords);
+      if (coords) {
+        const [lat, lng] = coords.split(',').map((s) => s.trim());
+        link.href = `https://www.google.com/maps?q=${lat},${lng}&t=k`;
+      } else {
+        link.href = 'https://www.google.com/maps';
+      }
+    }
+
+    async function pasteCoordsFromClipboard() {
+      const input = document.getElementById('inputCoordenadas');
+      try {
+        if (navigator.clipboard && navigator.clipboard.readText) {
+          const clipText = await navigator.clipboard.readText();
+          if (clipText && clipText.trim()) {
+            const extracted = extractCoordsFromText(clipText) || clipText.trim();
+            input.value = extracted;
+            state.coordenadas = extracted;
+            updateGoogleMapsLink(extracted);
+            updateDocumentPreview();
+            showToast(`Ubicación pegada: ${extracted}`, 'success');
+            return;
+          }
+        }
+      } catch (e) {}
+
+      // Respaldo si el navegador pide pegado manual
+      input.focus();
+      input.select();
+      showToast('Mantén presionado el cuadro de texto y selecciona "Pegar".', 'info');
+    }
+
+    function copyCoordsToClipboard() {
+      const input = document.getElementById('inputCoordenadas');
+      if (!input || !input.value.trim()) {
+        showToast('Primero obtén o escribe tus coordenadas.', 'warning');
+        return;
+      }
+      input.select();
+      input.setSelectionRange(0, 99999);
+      try {
+        document.execCommand('copy');
+        showToast('Coordenadas copiadas al portapapeles.', 'success');
+      } catch (e) {
+        showToast('No se pudo copiar automáticamente.', 'warning');
+      }
+    }
+
+    function applyDetectedLocation(lat, lng, sourceLabel) {
+      const coordsStr = `${Number(lat).toFixed(6)}, ${Number(lng).toFixed(6)}`;
+      const input = document.getElementById('inputCoordenadas');
+      if (input) input.value = coordsStr;
+      state.coordenadas = coordsStr;
+      document.getElementById('placeResultsBox').classList.add('hidden');
+      updateGoogleMapsLink(coordsStr);
+      updateDocumentPreview();
+      showToast(`${sourceLabel}: ${coordsStr}`, 'success');
+    }
+
+    async function searchLocationByQuery() {
+      const input = document.getElementById('inputCoordenadas');
+      const query = (input.value || '').trim();
+      const resultsBox = document.getElementById('placeResultsBox');
+
+      if (!query) {
+        showToast('Escribe el nombre de la aldea, zona, municipio o dirección a buscar.', 'warning');
+        input.focus();
+        return;
+      }
+
+      // Si ya son coordenadas o un enlace de Google Maps, extraerlas directamente
+      const directCoords = extractCoordsFromText(query);
+      if (directCoords) {
+        input.value = directCoords;
+        state.coordenadas = directCoords;
+        updateGoogleMapsLink(directCoords);
+        updateDocumentPreview();
+        resultsBox.classList.add('hidden');
+        showToast(`Coordenadas exactas listas: ${directCoords}`, 'success');
+        return;
+      }
+
+      const btn = document.getElementById('btnSearchPlace');
+      const prevHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i>`;
+      lucide.createIcons();
+
+      try {
+        const url = `https://nominatim.openstreetmap.org/search?format=json&limit=5&countrycodes=gt&q=${encodeURIComponent(query)}`;
+        const res = await fetch(url, { headers: { 'Accept-Language': 'es' } });
+        const places = await res.json();
+
+        if (!Array.isArray(places) || places.length === 0) {
+          showToast('No se encontró ese lugar. Prueba agregar el municipio (ej. "Chichicastenango, Quiché").', 'warning');
+          resultsBox.classList.add('hidden');
+        } else {
+          resultsBox.innerHTML = places
+            .map((p) => {
+              const lat = parseFloat(p.lat).toFixed(6);
+              const lon = parseFloat(p.lon).toFixed(6);
+              const safeLabel = escapeHtml(p.display_name);
+              return `
+                <button
+                  type="button"
+                  onclick="applyDetectedLocation(${lat}, ${lon}, 'Lugar seleccionado')"
+                  class="w-full text-left px-3.5 py-2.5 hover:bg-white/10 transition flex items-start justify-between gap-2"
+                >
+                  <span class="text-xs text-slate-200 leading-snug">${safeLabel}</span>
+                  <span class="text-[11px] font-mono text-emerald-300 shrink-0">${lat}, ${lon}</span>
+                </button>
+              `;
+            })
+            .join('');
+          resultsBox.classList.remove('hidden');
+        }
+      } catch (err) {
+        showToast('Error al buscar dirección. Puedes pegar directamente las coordenadas de Google Maps.', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = prevHtml;
+        lucide.createIcons();
+      }
+    }
+
+    function captureCurrentGPS() {
+      const btn = document.getElementById('btnGetGPS');
+      if (btn.disabled) return;
+      const originalHtml = btn.innerHTML;
+
+      if (!('geolocation' in navigator)) {
+        showToast('Usa "Pegar de Maps" o el buscador de dirección para poner tus coordenadas.', 'info');
+        return;
+      }
+
+      btn.innerHTML = `<i data-lucide="loader-2" class="w-3.5 h-3.5 animate-spin"></i><span>Buscando GPS...</span>`;
+      lucide.createIcons();
+      btn.disabled = true;
+
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          btn.innerHTML = originalHtml;
+          btn.disabled = false;
+          lucide.createIcons();
+          applyDetectedLocation(pos.coords.latitude, pos.coords.longitude, '¡Ubicación GPS exacta!');
+        },
+        () => {
+          btn.innerHTML = originalHtml;
+          btn.disabled = false;
+          lucide.createIcons();
+          showToast('El navegador bloqueó el GPS directo. Abre Google Maps abajo, copia tu punto y toca "Pegar de Maps".', 'warning');
+        },
+        { enableHighAccuracy: true, timeout: 7000, maximumAge: 0 }
+      );
+    }
+
+    // Extrae coordenadas GPS de los metadatos EXIF de una fotografía JPEG tomada con celular
+    function extractExifGpsFromFile(file) {
+      return new Promise((resolve) => {
+        if (!file || !file.type.includes('jpeg') && !file.type.includes('jpg')) {
+          resolve(null);
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          try {
+            const view = new DataView(e.target.result);
+            if (view.getUint16(0, false) !== 0xFFD8) return resolve(null);
+            let offset = 2;
+            const length = view.byteLength;
+            while (offset < length) {
+              const marker = view.getUint16(offset, false);
+              offset += 2;
+              if (marker === 0xFFE1) {
+                if (view.getUint32(offset + 2, false) !== 0x45786966) return resolve(null);
+                const tiffOffset = offset + 8;
+                const little = view.getUint16(tiffOffset, false) === 0x4949;
+                const ifdOffset = view.getUint32(tiffOffset + 4, little);
+                const entries = view.getUint16(tiffOffset + ifdOffset, little);
+                let gpsIfdPointer = null;
+                for (let i = 0; i < entries; i++) {
+                  const entryOffset = tiffOffset + ifdOffset + 2 + i * 12;
+                  if (view.getUint16(entryOffset, little) === 0x8825) {
+                    gpsIfdPointer = view.getUint32(entryOffset + 8, little);
+                    break;
+                  }
+                }
+                if (!gpsIfdPointer) return resolve(null);
+                const gpsStart = tiffOffset + gpsIfdPointer;
+                const gpsEntries = view.getUint16(gpsStart, little);
+                let latRef = 'N', lngRef = 'E', latVals = null, lngVals = null;
+                const readRationals = (valOffset) => {
+                  const res = [];
+                  for (let r = 0; r < 3; r++) {
+                    const num = view.getUint32(tiffOffset + valOffset + r * 8, little);
+                    const den = view.getUint32(tiffOffset + valOffset + r * 8 + 4, little);
+                    res.push(den ? num / den : 0);
+                  }
+                  return res;
+                };
+                for (let i = 0; i < gpsEntries; i++) {
+                  const eOff = gpsStart + 2 + i * 12;
+                  const tag = view.getUint16(eOff, little);
+                  const valOff = view.getUint32(eOff + 8, little);
+                  if (tag === 1) latRef = String.fromCharCode(view.getUint8(eOff + 8));
+                  if (tag === 3) lngRef = String.fromCharCode(view.getUint8(eOff + 8));
+                  if (tag === 2) latVals = readRationals(valOff);
+                  if (tag === 4) lngVals = readRationals(valOff);
+                }
+                if (latVals && lngVals) {
+                  let lat = latVals[0] + latVals[1] / 60 + latVals[2] / 3600;
+                  let lng = lngVals[0] + lngVals[1] / 60 + lngVals[2] / 3600;
+                  if (latRef === 'S') lat = -lat;
+                  if (lngRef === 'W') lng = -lng;
+                  if (!isNaN(lat) && !isNaN(lng) && (lat !== 0 || lng !== 0)) {
+                    return resolve({ lat, lng });
+                  }
+                }
+                return resolve(null);
+              } else if ((marker & 0xFF00) !== 0xFF00) {
+                break;
+              } else {
+                offset += view.getUint16(offset, false);
+              }
+            }
+          } catch (err) {}
+          resolve(null);
+        };
+        reader.onerror = () => resolve(null);
+        reader.readAsArrayBuffer(file.slice(0, 131072));
+      });
+    }
+
+    // =========================================================================
+    // PROCESAMIENTO Y CLASIFICACIÓN INTELIGENTE DE IMÁGENES
+    // =========================================================================
+    function analyzeAndOptimizeImage(file, forceVertical = false) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const MAX_DIM = 1280;
+            let origW = img.naturalWidth;
+            let origH = img.naturalHeight;
+
+            // Heurística para detectar captura de pantalla de Google Maps usando dimensiones originales
+            let mapScore = 0;
+            const fileNameLower = (file.name || '').toLowerCase();
+
+            if (
+              fileNameLower.includes('screenshot') ||
+              fileNameLower.includes('captura') ||
+              fileNameLower.includes('map') ||
+              fileNameLower.includes('croquis') ||
+              fileNameLower.includes('ubicacion') ||
+              fileNameLower.includes('satel')
+            ) {
+              mapScore += 55;
+            }
+
+            const origAspect = origW / origH;
+            if (origAspect < 0.52 || origAspect > 1.9) {
+              mapScore += 25;
+            }
+
+            try {
+              const sampleCanvas = document.createElement('canvas');
+              sampleCanvas.width = 40;
+              sampleCanvas.height = 40;
+              const sCtx = sampleCanvas.getContext('2d');
+              sCtx.drawImage(img, 0, 0, 40, 40);
+              const imgData = sCtx.getImageData(0, 0, 40, 40).data;
+
+              let topUniformPixels = 0;
+              const r0 = imgData[0], g0 = imgData[1], b0 = imgData[2];
+              for (let x = 0; x < 40; x++) {
+                const idx = x * 4;
+                if (
+                  Math.abs(imgData[idx] - r0) < 12 &&
+                  Math.abs(imgData[idx + 1] - g0) < 12 &&
+                  Math.abs(imgData[idx + 2] - b0) < 12
+                ) {
+                  topUniformPixels++;
+                }
+              }
+              if (topUniformPixels > 28) {
+                mapScore += 30;
+              }
+            } catch (err) {}
+
+            // Si se fuerza vertical y la imagen es horizontal (origW > origH), rotar 90° a vertical
+            const shouldRotateToPortrait = forceVertical && origW > origH;
+            let targetW = shouldRotateToPortrait ? origH : origW;
+            let targetH = shouldRotateToPortrait ? origW : origH;
+
+            if (targetW > MAX_DIM || targetH > MAX_DIM) {
+              if (targetW > targetH) {
+                targetH = Math.round((targetH * MAX_DIM) / targetW);
+                targetW = MAX_DIM;
+              } else {
+                targetW = Math.round((targetW * MAX_DIM) / targetH);
+                targetH = MAX_DIM;
+              }
+            }
+
+            const canvas = document.createElement('canvas');
+            canvas.width = targetW;
+            canvas.height = targetH;
+            const ctx = canvas.getContext('2d');
+
+            if (shouldRotateToPortrait) {
+              ctx.translate(canvas.width / 2, canvas.height / 2);
+              ctx.rotate((90 * Math.PI) / 180);
+              ctx.drawImage(img, -targetH / 2, -targetW / 2, targetH, targetW);
+            } else {
+              ctx.drawImage(img, 0, 0, targetW, targetH);
+            }
+
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+
+            resolve({
+              id: 'img_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+              name: file.name || 'imagen.jpg',
+              dataUrl,
+              width: targetW,
+              height: targetH,
+              mapScore
+            });
+          };
+          img.onerror = reject;
+          img.src = e.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // Asegura que una imagen ya cargada esté en orientación vertical (width <= height)
+    async function ensurePortraitOrientation(imgObj) {
+      if (!imgObj) return;
+      if (imgObj.width > imgObj.height) {
+        await rotateImageObject(imgObj);
+      }
+    }
+
+    async function processMultipleFiles(files) {
+      showToast(`Procesando ${files.length} imagen(es)...`, 'info');
+      const processed = [];
+
+      for (const file of files) {
+        try {
+          // Si aún no hay coordenadas, intentamos extraerlas del GPS incrustado en la foto (EXIF)
+          if (!state.coordenadas.trim()) {
+            const exifGps = await extractExifGpsFromFile(file);
+            if (exifGps) {
+              applyDetectedLocation(exifGps.lat, exifGps.lng, '¡Coordenadas extraídas de la foto!');
+            }
+          }
+          // Primero analizamos en su orientación original para no perder precisión al detectar el mapa
+          const item = await analyzeAndOptimizeImage(file, false);
+          processed.push(item);
+        } catch (err) {
+          console.error('Error al procesar imagen:', err);
+        }
+      }
+
+      if (processed.length === 0) return;
+
+      // Si aún no hay imagen satelital asignada y se subieron 2 o más imágenes,
+      // detectamos automáticamente la captura satelital de Google Maps para la última hoja
+      if (!state.mapImage && processed.length >= 2) {
+        const sortedByMap = [...processed].sort((a, b) => b.mapScore - a.mapScore);
+        const bestCandidate = sortedByMap[0];
+        const mapItem = bestCandidate.mapScore >= 25
+          ? bestCandidate
+          : processed[processed.length - 1];
+
+        // El mapa conserva su orientación natural (horizontal/panorámica)
+        state.mapImage = mapItem;
+
+        // Todas las demás fotos del domicilio se convierten automáticamente a VERTICAL
+        const remaining = processed.filter((p) => p.id !== mapItem.id);
+        for (const photo of remaining) {
+          await ensurePortraitOrientation(photo);
+        }
+        state.propertyPhotos.push(...remaining);
+      } else {
+        // Todas van a fotos del domicilio -> convertir automáticamente a VERTICAL
+        for (const photo of processed) {
+          await ensurePortraitOrientation(photo);
+        }
+        state.propertyPhotos.push(...processed);
+      }
+
+      renderMediaManagerUI();
+      updateDocumentPreview();
+      showToast('Fotos ajustadas a vertical (4 por hoja) + mapa satelital al final.', 'success');
+    }
+
+    async function handleAddPropertyPhotos(event) {
+      const files = Array.from(event.target.files || []);
+      if (files.length === 0) return;
+      showToast(`Agregando ${files.length} foto(s) en vertical...`, 'info');
+      for (const file of files) {
+        try {
+          if (!state.coordenadas.trim()) {
+            const exifGps = await extractExifGpsFromFile(file);
+            if (exifGps) {
+              applyDetectedLocation(exifGps.lat, exifGps.lng, '¡Coordenadas extraídas de la foto!');
+            }
+          }
+          const item = await analyzeAndOptimizeImage(file, true);
+          state.propertyPhotos.push(item);
+        } catch (err) {}
+      }
+      renderMediaManagerUI();
+      updateDocumentPreview();
+      event.target.value = '';
+    }
+
+    async function handleSingleMapUpload(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      try {
+        // El mapa satelital NO se fuerza a vertical
+        const item = await analyzeAndOptimizeImage(file, false);
+        state.mapImage = item;
+        renderMediaManagerUI();
+        updateDocumentPreview();
+        showToast('Imagen satelital asignada a la hoja final.', 'success');
+      } catch (err) {
+        showToast('Error al cargar la imagen satelital.', 'error');
+      }
+      event.target.value = '';
+    }
+
+    function rotateImageObject(imgObj) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          canvas.width = img.naturalHeight;
+          canvas.height = img.naturalWidth;
+          const ctx = canvas.getContext('2d');
+          ctx.translate(canvas.width / 2, canvas.height / 2);
+          ctx.rotate((90 * Math.PI) / 180);
+          ctx.drawImage(img, -img.naturalWidth / 2, -img.naturalHeight / 2);
+          imgObj.dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+          imgObj.width = canvas.width;
+          imgObj.height = canvas.height;
+          resolve();
+        };
+        img.src = imgObj.dataUrl;
+      });
+    }
+
+    async function rotatePropertyPhoto(index) {
+      const item = state.propertyPhotos[index];
+      if (!item) return;
+      await rotateImageObject(item);
+      renderMediaManagerUI();
+      updateDocumentPreview();
+    }
+
+    function movePropertyPhoto(index, direction) {
+      const targetIndex = index + direction;
+      if (targetIndex < 0 || targetIndex >= state.propertyPhotos.length) return;
+      const temp = state.propertyPhotos[index];
+      state.propertyPhotos[index] = state.propertyPhotos[targetIndex];
+      state.propertyPhotos[targetIndex] = temp;
+      renderMediaManagerUI();
+      updateDocumentPreview();
+    }
+
+    async function setPhotoAsMap(index) {
+      const chosen = state.propertyPhotos.splice(index, 1)[0];
+      if (!chosen) return;
+      if (state.mapImage) {
+        // Si el mapa anterior pasa a ser foto de domicilio, se verticaliza automáticamente
+        await ensurePortraitOrientation(state.mapImage);
+        state.propertyPhotos.push(state.mapImage);
+      }
+      state.mapImage = chosen;
+      renderMediaManagerUI();
+      updateDocumentPreview();
+      showToast('Imagen movida a la Hoja Final Satelital.', 'success');
+    }
+
+    function removePropertyPhoto(index) {
+      state.propertyPhotos.splice(index, 1);
+      renderMediaManagerUI();
+      updateDocumentPreview();
+    }
+
+    async function rotateMapImage() {
+      if (!state.mapImage) return;
+      await rotateImageObject(state.mapImage);
+      renderMediaManagerUI();
+      updateDocumentPreview();
+    }
+
+    function removeMapImage() {
+      state.mapImage = null;
+      renderMediaManagerUI();
+      updateDocumentPreview();
+    }
+
+    async function demoteMapToPhotos() {
+      if (!state.mapImage) return;
+      // Al mover el mapa a las fotos del domicilio, se convierte automáticamente a vertical
+      await ensurePortraitOrientation(state.mapImage);
+      state.propertyPhotos.push(state.mapImage);
+      state.mapImage = null;
+      renderMediaManagerUI();
+      updateDocumentPreview();
+      showToast('Imagen ajustada a vertical y movida a fotos del domicilio.', 'info');
+    }
+
+    function clearAllPhotos() {
+      state.propertyPhotos = [];
+      state.mapImage = null;
+      renderMediaManagerUI();
+      updateDocumentPreview();
+      showToast('Todas las imágenes han sido eliminadas.', 'info');
+    }
+
+    // =========================================================================
+    // RENDERIZADO DEL GESTOR DE FOTOS POR HOJAS (4 POR HOJA) Y MAPA
+    // =========================================================================
+    function chunkArray(arr, size) {
+      const chunks = [];
+      for (let i = 0; i < arr.length; i += size) {
+        chunks.push(arr.slice(i, i + size));
+      }
+      return chunks;
+    }
+
+    function renderMediaManagerUI() {
+      const totalPhotos = state.propertyPhotos.length;
+      const photoPagesCount = Math.max(1, Math.ceil(totalPhotos / 4));
+      const totalWordPages = (totalPhotos > 0 ? Math.ceil(totalPhotos / 4) : 1) + 1;
+
+      const quickBar = document.getElementById('quickActionsBar');
+      const summaryBadge = document.getElementById('summaryBadge');
+      document.getElementById('photoCountLabel').textContent = totalPhotos;
+
+      if (totalPhotos > 0 || state.mapImage) {
+        quickBar.classList.remove('hidden');
+        quickBar.classList.add('flex');
+        summaryBadge.textContent = `${totalPhotos} foto(s) en ${totalPhotos > 0 ? Math.ceil(totalPhotos / 4) : 1} hoja(s) + 1 hoja satelital = ${totalWordPages} hojas`;
+      } else {
+        quickBar.classList.add('hidden');
+        quickBar.classList.remove('flex');
+      }
+
+      // Renderizar las fotos agrupadas en bloques de 4 (simulando las hojas 2x2)
+      const container = document.getElementById('photosPagesContainer');
+      if (totalPhotos === 0) {
+        container.innerHTML = `
+          <div class="rounded-xl bg-slate-950/60 border border-dashed border-white/15 py-10 px-4 text-center">
+            <i data-lucide="camera" class="w-8 h-8 text-slate-600 mx-auto mb-2"></i>
+            <p class="text-xs sm:text-sm text-slate-400">Aún no has agregado fotografías del inmueble.</p>
+            <p class="text-[11px] text-slate-500 mt-1">Se acomodarán automáticamente 4 fotos por cada hoja de Word.</p>
+          </div>
+        `;
+      } else {
+        const chunks = chunkArray(state.propertyPhotos, 4);
+        container.innerHTML = chunks
+          .map((pageItems, pageIdx) => {
+            const cellsHtml = [0, 1, 2, 3]
+              .map((slotInPage) => {
+                const globalIndex = pageIdx * 4 + slotInPage;
+                const photo = pageItems[slotInPage];
+
+                if (!photo) {
+                  return `
+                    <div class="rounded-xl border border-dashed border-white/10 bg-slate-950/40 aspect-[3/4] max-h-[250px] mx-auto w-full flex flex-col items-center justify-center p-3 text-center">
+                      <span class="text-[11px] font-semibold text-slate-500">Cuadro ${slotInPage + 1} vacío</span>
+                      <span class="text-[10px] text-slate-600 mt-0.5">Formato vertical 3:4</span>
+                    </div>
+                  `;
+                }
+
+                return `
+                  <div class="rounded-xl border border-white/15 bg-slate-950/80 overflow-hidden flex flex-col">
+                    <div class="px-2.5 py-1.5 bg-white/5 border-b border-white/10 flex items-center justify-between">
+                      <span class="text-[11px] font-bold text-sky-300 flex items-center gap-1">
+                        <span>Foto #${globalIndex + 1}</span>
+                        <span class="text-[9px] px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-200 border border-sky-400/20">Vertical</span>
+                      </span>
+                      <div class="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onclick="movePropertyPhoto(${globalIndex}, -1)"
+                          ${globalIndex === 0 ? 'disabled' : ''}
+                          class="p-1 rounded bg-white/10 hover:bg-white/20 disabled:opacity-30 text-slate-200"
+                          title="Mover antes"
+                        >
+                          <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
+                        </button>
+                        <button
+                          type="button"
+                          onclick="movePropertyPhoto(${globalIndex}, 1)"
+                          ${globalIndex === totalPhotos - 1 ? 'disabled' : ''}
+                          class="p-1 rounded bg-white/10 hover:bg-white/20 disabled:opacity-30 text-slate-200"
+                          title="Mover después"
+                        >
+                          <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                        </button>
+                      </div>
+                    </div>
+
+                    <div class="relative aspect-[3/4] max-h-60 w-full bg-black/50 flex items-center justify-center overflow-hidden p-1.5">
+                      <img src="${photo.dataUrl}" alt="Foto ${globalIndex + 1}" class="h-full w-auto max-w-full object-contain rounded shadow" />
+                    </div>
+
+                    <div class="p-2 bg-white/5 border-t border-white/10 flex items-center justify-between gap-1">
+                      <button
+                        type="button"
+                        onclick="rotatePropertyPhoto(${globalIndex})"
+                        class="px-2 py-1 rounded-lg bg-white/10 hover:bg-white/15 text-[11px] font-medium text-slate-200 flex items-center gap-1"
+                        title="Rotar 90°"
+                      >
+                        <i data-lucide="rotate-cw" class="w-3 h-3"></i>
+                        <span>Rotar</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onclick="setPhotoAsMap(${globalIndex})"
+                        class="px-2 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/25 text-[10px] font-semibold text-emerald-300"
+                        title="Mover a la hoja final satelital"
+                      >
+                        Usar como Mapa
+                      </button>
+
+                      <button
+                        type="button"
+                        onclick="removePropertyPhoto(${globalIndex})"
+                        class="p-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300"
+                        title="Eliminar foto"
+                      >
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                      </button>
+                    </div>
+                  </div>
+                `;
+              })
+              .join('');
+
+            return `
+              <div class="rounded-2xl border border-sky-400/20 bg-slate-900/60 p-3.5 space-y-3">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold text-sky-300 flex items-center gap-1.5">
+                    <i data-lucide="grid-2x2" class="w-4 h-4"></i>
+                    <span>HOJA ${pageIdx + 1} DE WORD (Cuadrícula 2×2 · ${pageItems.length}/4 fotos)</span>
+                  </span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  ${cellsHtml}
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+      }
+
+      // Renderizar vista previa de la Imagen Satelital
+      const mapPreview = document.getElementById('mapSlotPreview');
+      const mapControls = document.getElementById('mapSlotControls');
+
+      if (state.mapImage) {
+        mapPreview.innerHTML = `
+          <img src="${state.mapImage.dataUrl}" alt="Mapa Satelital" class="max-h-64 w-auto object-contain rounded-lg" />
+          <span class="absolute bottom-2 right-2 px-2 py-0.5 rounded bg-black/75 text-[10px] text-emerald-300 border border-emerald-400/30">
+            Hoja Final Exclusiva · ${state.mapImage.width}×${state.mapImage.height}px
+          </span>
+        `;
+        mapControls.classList.remove('hidden');
+      } else {
+        mapPreview.innerHTML = `
+          <i data-lucide="satellite" class="w-8 h-8 text-slate-600 mb-2"></i>
+          <p class="text-xs text-slate-500">Sin captura satelital asignada</p>
+        `;
+        mapControls.classList.add('hidden');
+      }
+
+      lucide.createIcons();
+    }
+
+    // =========================================================================
+    // ACTUALIZACIÓN DE VISTA PREVIA POR HOJAS REALES DEL DOCUMENTO WORD
+    // =========================================================================
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    function updateDocumentPreview() {
+      const asesorText = escapeHtml((state.asesor || 'JUAN ABELARDO RODRIGUEZ').trim().toUpperCase());
+      const clienteText = escapeHtml((state.cliente || '---------------------').trim().toUpperCase());
+      const coordsText = escapeHtml(state.coordenadas || '');
+      const obsText = escapeHtml(state.observaciones || '');
+
+      const safeCliente = (state.cliente || 'Cliente')
+        .trim()
+        .toUpperCase()
+        .replace(/[^A-Z0-9ÁÉÍÓÚÑ\s]/gi, '')
+        .replace(/\s+/g, '_');
+      document.getElementById('previewFileName').textContent = `Croquis_Domicilio_${safeCliente || 'Cliente'}.docx`;
+
+      // Dividir fotos en grupos de 4 (si no hay fotos, mostramos 1 hoja 2x2 vacía de plantilla)
+      const photoChunks = state.propertyPhotos.length > 0
+        ? chunkArray(state.propertyPhotos, 4)
+        : [[]];
+
+      const totalPages = photoChunks.length + 1;
+      document.getElementById('totalPagesBadge').textContent = `Total: ${totalPages} hoja${totalPages > 1 ? 's' : ''}`;
+
+      const previewContainer = document.getElementById('dynamicWordPagesPreview');
+      let html = '';
+
+      // 1. Generar vista previa de cada hoja 2x2 de fotografías en formato vertical 3:4
+      photoChunks.forEach((chunk, pageIdx) => {
+        const renderCell = (slotIdx) => {
+          const item = chunk[slotIdx];
+          if (item) {
+            return `
+              <td class="w-1/2 p-1.5 text-center bg-white align-middle">
+                <div class="w-full aspect-[3/4] max-h-64 sm:max-h-72 mx-auto flex items-center justify-center overflow-hidden bg-slate-50/50">
+                  <img src="${item.dataUrl}" alt="Foto ${pageIdx * 4 + slotIdx + 1}" class="h-full w-auto max-w-full object-contain" />
+                </div>
+              </td>
+            `;
+          }
+          return `
+            <td class="w-1/2 p-1.5 text-center bg-slate-50 align-middle">
+              <div class="w-full aspect-[3/4] max-h-64 sm:max-h-72 mx-auto flex items-center justify-center border border-dashed border-slate-300">
+                <span class="text-slate-400 text-[11px]">[Cuadro ${slotIdx + 1}: Foto vertical]</span>
+              </div>
+            </td>
+          `;
+        };
+
+        html += `
+          <div class="word-sheet rounded-lg p-4 sm:p-6 space-y-2">
+            <div class="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1 flex justify-between">
+              <span>Hoja ${pageIdx + 1} de ${totalPages} — Fotografías Verticales (2×2)</span>
+              <span>FORMATO CROQUIS DE DOMICILIO</span>
+            </div>
+            <table class="word-table text-[11px] sm:text-xs">
+              <tr>
+                <td class="w-1/2 font-bold">
+                  ASESOR DE CREDITO: <span class="font-normal uppercase">${asesorText}</span>
+                </td>
+                <td class="w-1/2 font-bold">
+                  CLIENTE: <span class="font-normal uppercase">${clienteText}</span>
+                </td>
+              </tr>
+              <tr>
+                ${renderCell(0)}
+                ${renderCell(1)}
+              </tr>
+              <tr>
+                ${renderCell(2)}
+                ${renderCell(3)}
+              </tr>
+            </table>
+          </div>
+        `;
+      });
+
+      // 2. Generar vista previa de la Hoja Final Exclusiva (Imagen Satelital Google Maps)
+      const mapBoxHtml = state.mapImage
+        ? `<img src="${state.mapImage.dataUrl}" alt="Imagen Satelital" class="max-h-full max-w-full object-contain" />`
+        : `<span class="text-slate-400 text-xs">[Hoja Exclusiva: Imagen Satelital Google Maps]</span>`;
+
+      html += `
+        <div class="word-sheet rounded-lg p-4 sm:p-6 space-y-2">
+          <div class="text-[10px] font-bold text-emerald-700 uppercase tracking-wider mb-1 flex justify-between">
+            <span>Hoja ${totalPages} de ${totalPages} — Croquis Satelital Google Maps (Hoja Horizontal)</span>
+            <span>FORMATO CROQUIS DE DOMICILIO (HORIZONTAL)</span>
+          </div>
+          <table class="word-table text-[11px] sm:text-xs">
+            <tr>
+              <td class="w-1/2 font-bold">
+                ASESOR DE CREDITO: <span class="font-normal uppercase">${asesorText}</span>
+              </td>
+              <td class="w-1/2 font-bold">
+                SOLICITANTE: <span class="font-normal uppercase">${clienteText}</span>
+              </td>
+            </tr>
+            <tr>
+              <td colspan="2" class="p-2 text-center bg-slate-50/70">
+                <div class="h-56 sm:h-64 w-full flex items-center justify-center overflow-hidden">
+                  ${mapBoxHtml}
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <td colspan="2" class="font-bold">
+                COORDENADAS: <span class="font-normal">${coordsText}</span>
+              </td>
+            </tr>
+            <tr>
+              <td colspan="2" class="font-bold align-top h-14">
+                OBSERVACIONES: <span class="font-normal">${obsText}</span>
+              </td>
+            </tr>
+          </table>
+        </div>
+      `;
+
+      previewContainer.innerHTML = html;
+    }
+
+    // =========================================================================
+    // GENERACIÓN DEL ARCHIVO WORD EDITABLE (.DOCX)
+    // =========================================================================
+    function dataUrlToUint8Array(dataUrl) {
+      const base64 = dataUrl.split(',')[1];
+      const binaryString = atob(base64);
+      const len = binaryString.length;
+      const bytes = new Uint8Array(len);
+      for (let i = 0; i < len; i++) {
+        bytes[i] = binaryString.charCodeAt(i);
+      }
+      return bytes;
+    }
+
+    function calculateFitDimensions(origW, origH, maxW, maxH) {
+      const ratio = Math.min(maxW / origW, maxH / origH);
+      return {
+        width: Math.round(origW * ratio),
+        height: Math.round(origH * ratio)
+      };
+    }
+
+    async function generateAndDownloadDocx() {
+      const btn = document.getElementById('btnDownloadDocx');
+      const originalHtml = btn.innerHTML;
+
+      try {
+        if (!window.docx) {
+          showToast('Error: La librería de Word aún está cargando. Intenta de nuevo en 2 segundos.', 'error');
+          return;
+        }
+
+        btn.disabled = true;
+        btn.innerHTML = `<i data-lucide="loader-2" class="w-5 h-5 animate-spin"></i><span>Generando archivo Word (.docx)...</span>`;
+        lucide.createIcons();
+
+        const {
+          Document,
+          Packer,
+          Paragraph,
+          Table,
+          TableRow,
+          TableCell,
+          WidthType,
+          BorderStyle,
+          TextRun,
+          ImageRun,
+          AlignmentType,
+          VerticalAlign,
+          HeightRule,
+          PageBreak,
+          PageOrientation
+        } = window.docx;
+
+        const asesorName = (state.asesor || 'JUAN ABELARDO RODRIGUEZ').trim().toUpperCase();
+        const clienteName = (state.cliente || '---------------------').trim().toUpperCase();
+        const coordsText = (state.coordenadas || '').trim();
+        const obsText = (state.observaciones || '').trim();
+
+        const borderSpec = { style: BorderStyle.SINGLE, size: 6, color: '000000' };
+        const tableBorders = {
+          top: borderSpec,
+          bottom: borderSpec,
+          left: borderSpec,
+          right: borderSpec,
+          insideHorizontal: borderSpec,
+          insideVertical: borderSpec
+        };
+
+        // Celda individual dentro de la cuadrícula 2x2 (4 imágenes verticales por hoja)
+        const buildGridCell2x2 = (photoItem, slotLabel) => {
+          if (photoItem && photoItem.dataUrl) {
+            const imgBytes = dataUrlToUint8Array(photoItem.dataUrl);
+            const dims = calculateFitDimensions(photoItem.width, photoItem.height, 240, 320);
+            return new TableCell({
+              width: { size: 50, type: WidthType.PERCENTAGE },
+              verticalAlign: VerticalAlign.CENTER,
+              margins: { top: 70, bottom: 70, left: 70, right: 70 },
+              children: [
+                new Paragraph({
+                  alignment: AlignmentType.CENTER,
+                  spacing: { before: 0, after: 0 },
+                  children: [
+                    new ImageRun({
+                      data: imgBytes,
+                      transformation: {
+                        width: dims.width,
+                        height: dims.height
+                      }
+                    })
+                  ]
+                })
+              ]
+            });
+          } else {
+            return new TableCell({
+              width: { size: 50, type: WidthType.PERCENTAGE },
+              verticalAlign: VerticalAlign.CENTER,
+              margins: { top: 1800, bottom: 1800, left: 100, right: 100 },
+              children: [
+                new Paragraph({
+                  alignment: AlignmentType.CENTER,
+                  spacing: { before: 0, after: 0 },
+                  children: [
+                    new TextRun({
+                      text: slotLabel,
+                      font: 'Arial',
+                      size: 18,
+                      color: '999999'
+                    })
+                  ]
+                })
+              ]
+            });
+          }
+        };
+
+        // Construye una hoja completa con cuadrícula 2x2 (4 fotos verticales)
+        const buildGridPageTable = (fourPhotosChunk, pageIdx) => {
+          const baseNum = pageIdx * 4;
+          return new Table({
+            width: { size: 100, type: WidthType.PERCENTAGE },
+            borders: tableBorders,
+            rows: [
+              // Encabezado oficial
+              new TableRow({
+                children: [
+                  new TableCell({
+                    width: { size: 50, type: WidthType.PERCENTAGE },
+                    margins: { top: 75, bottom: 75, left: 120, right: 120 },
+                    children: [
+                      new Paragraph({
+                        spacing: { before: 0, after: 0 },
+                        children: [
+                          new TextRun({ text: 'ASESOR DE CREDITO: ', bold: true, font: 'Arial', size: 19 }),
+                          new TextRun({ text: asesorName, font: 'Arial', size: 19 })
+                        ]
+                      })
+                    ]
+                  }),
+                  new TableCell({
+                    width: { size: 50, type: WidthType.PERCENTAGE },
+                    margins: { top: 75, bottom: 75, left: 120, right: 120 },
+                    children: [
+                      new Paragraph({
+                        spacing: { before: 0, after: 0 },
+                        children: [
+                          new TextRun({ text: 'CLIENTE: ', bold: true, font: 'Arial', size: 19 }),
+                          new TextRun({ text: clienteName, font: 'Arial', size: 19 })
+                        ]
+                      })
+                    ]
+                  })
+                ]
+              }),
+              // Fila 1 de la cuadrícula 2x2 (Fotos 1 y 2)
+              new TableRow({
+                children: [
+                  buildGridCell2x2(fourPhotosChunk[0], `[FOTO #${baseNum + 1}]`),
+                  buildGridCell2x2(fourPhotosChunk[1], `[FOTO #${baseNum + 2}]`)
+                ]
+              }),
+              // Fila 2 de la cuadrícula 2x2 (Fotos 3 y 4)
+              new TableRow({
+                children: [
+                  buildGridCell2x2(fourPhotosChunk[2], `[FOTO #${baseNum + 3}]`),
+                  buildGridCell2x2(fourPhotosChunk[3], `[FOTO #${baseNum + 4}]`)
+                ]
+              })
+            ]
+          });
+        };
+
+        // Celda grande exclusiva para la Imagen Satelital de Google Maps (hoja horizontal)
+        const buildSatelliteImageCell = (mapItem) => {
+          if (mapItem && mapItem.dataUrl) {
+            const imgBytes = dataUrlToUint8Array(mapItem.dataUrl);
+            const dims = calculateFitDimensions(mapItem.width, mapItem.height, 840, 390);
+            return new TableCell({
+              columnSpan: 2,
+              verticalAlign: VerticalAlign.CENTER,
+              margins: { top: 80, bottom: 80, left: 100, right: 100 },
+              children: [
+                new Paragraph({
+                  alignment: AlignmentType.CENTER,
+                  spacing: { before: 0, after: 0 },
+                  children: [
+                    new ImageRun({
+                      data: imgBytes,
+                      transformation: {
+                        width: dims.width,
+                        height: dims.height
+                      }
+                    })
+                  ]
+                })
+              ]
+            });
+          } else {
+            return new TableCell({
+              columnSpan: 2,
+              verticalAlign: VerticalAlign.CENTER,
+              margins: { top: 2000, bottom: 2000, left: 150, right: 150 },
+              children: [
+                new Paragraph({
+                  alignment: AlignmentType.CENTER,
+                  spacing: { before: 0, after: 0 },
+                  children: [
+                    new TextRun({
+                      text: '[PEGAR AQUÍ IMAGEN SATELITAL DE GOOGLE MAPS]',
+                      font: 'Arial',
+                      size: 20,
+                      color: '888888'
+                    })
+                  ]
+                })
+              ]
+            });
+          }
+        };
+
+        // Tabla de la Hoja Final Exclusiva (Imagen Satelital + Coordenadas + Observaciones)
+        const satelliteFinalTable = new Table({
+          width: { size: 100, type: WidthType.PERCENTAGE },
+          borders: tableBorders,
+          rows: [
+            new TableRow({
+              children: [
+                new TableCell({
+                  width: { size: 50, type: WidthType.PERCENTAGE },
+                  margins: { top: 75, bottom: 75, left: 130, right: 130 },
+                  children: [
+                    new Paragraph({
+                      spacing: { before: 0, after: 0 },
+                      children: [
+                        new TextRun({ text: 'ASESOR DE CREDITO:  ', bold: true, font: 'Arial', size: 19 }),
+                        new TextRun({ text: asesorName, font: 'Arial', size: 19 })
+                      ]
+                    })
+                  ]
+                }),
+                new TableCell({
+                  width: { size: 50, type: WidthType.PERCENTAGE },
+                  margins: { top: 75, bottom: 75, left: 130, right: 130 },
+                  children: [
+                    new Paragraph({
+                      spacing: { before: 0, after: 0 },
+                      children: [
+                        new TextRun({ text: 'SOLICITANTE: ', bold: true, font: 'Arial', size: 19 }),
+                        new TextRun({ text: clienteName, font: 'Arial', size: 19 })
+                      ]
+                    })
+                  ]
+                })
+              ]
+            }),
+            new TableRow({
+              children: [buildSatelliteImageCell(state.mapImage)]
+            }),
+            new TableRow({
+              children: [
+                new TableCell({
+                  columnSpan: 2,
+                  margins: { top: 75, bottom: 75, left: 130, right: 130 },
+                  children: [
+                    new Paragraph({
+                      spacing: { before: 0, after: 0 },
+                      children: [
+                        new TextRun({ text: 'COORDENADAS: ', bold: true, font: 'Arial', size: 19 }),
+                        new TextRun({ text: coordsText, font: 'Arial', size: 19 })
+                      ]
+                    })
+                  ]
+                })
+              ]
+            }),
+            new TableRow({
+              children: [
+                new TableCell({
+                  columnSpan: 2,
+                  margins: { top: 75, bottom: 180, left: 130, right: 130 },
+                  children: [
+                    new Paragraph({
+                      spacing: { before: 0, after: 0 },
+                      children: [
+                        new TextRun({ text: 'OBSERVACIONES: ', bold: true, font: 'Arial', size: 19 }),
+                        new TextRun({ text: obsText, font: 'Arial', size: 19 })
+                      ]
+                    })
+                  ]
+                })
+              ]
+            })
+          ]
+        });
+
+        // Ensamblar secciones en Word:
+        // Sección 1 (Orientación VERTICAL): Hojas de fotografías en cuadrícula 2x2 (4 por hoja)
+        // Sección 2 (Orientación HORIZONTAL): Hoja final exclusiva con Imagen Satelital, Coordenadas y Observaciones
+        const portraitChildren = [];
+        const photoChunks = state.propertyPhotos.length > 0
+          ? chunkArray(state.propertyPhotos, 4)
+          : [[]];
+
+        photoChunks.forEach((chunk, idx) => {
+          portraitChildren.push(buildGridPageTable(chunk, idx));
+          if (idx < photoChunks.length - 1) {
+            portraitChildren.push(new Paragraph({ children: [new PageBreak()] }));
+          }
+        });
+
+        const doc = new Document({
+          creator: 'Generador Croquis de Domicilio',
+          title: `FORMATO CROQUIS DE DOMICILIO - ${clienteName}`,
+          description: 'Formato Croquis de Domicilio editable (hojas verticales 2x2 + hoja satelital horizontal)',
+          sections: [
+            {
+              properties: {
+                page: {
+                  size: {
+                    orientation: PageOrientation.PORTRAIT,
+                    width: 12240,  // 8.5 in (Carta Vertical)
+                    height: 15840  // 11 in
+                  },
+                  margin: {
+                    top: 640,
+                    right: 640,
+                    bottom: 640,
+                    left: 640
+                  }
+                }
+              },
+              children: portraitChildren
+            },
+            {
+              properties: {
+                page: {
+                  size: {
+                    orientation: PageOrientation.LANDSCAPE,
+                    width: 15840,  // 11 in (Carta Horizontal)
+                    height: 12240  // 8.5 in
+                  },
+                  margin: {
+                    top: 640,
+                    right: 640,
+                    bottom: 640,
+                    left: 640
+                  }
+                }
+              },
+              children: [satelliteFinalTable]
+            }
+          ]
+        });
+
+        const blob = await Packer.toBlob(doc);
+        const safeCliente = (state.cliente || 'Cliente')
+          .trim()
+          .toUpperCase()
+          .replace(/[^A-Z0-9ÁÉÍÓÚÑ\s]/gi, '')
+          .replace(/\s+/g, '_');
+        const fileName = `Croquis_Domicilio_${safeCliente || 'Cliente'}.docx`;
+
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+
+        showToast(`¡Archivo "${fileName}" descargado con éxito!`, 'success');
+      } catch (error) {
+        console.error('Error generando DOCX:', error);
+        showToast('Hubo un problema al generar el archivo Word.', 'error');
+      } finally {
+        btn.innerHTML = originalHtml;
+        btn.disabled = false;
+        lucide.createIcons();
+      }
+    }
+
+    // =========================================================================
+    // UTILIDADES (TOAST Y REINICIO)
+    // =========================================================================
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+
+      const colors = {
+        success: 'bg-emerald-950/90 border-emerald-400/40 text-emerald-100',
+        warning: 'bg-amber-950/90 border-amber-400/40 text-amber-100',
+        error: 'bg-rose-950/90 border-rose-400/40 text-rose-100',
+        info: 'bg-slate-900/95 border-sky-400/40 text-sky-100'
+      };
+
+      const icons = {
+        success: 'check-circle-2',
+        warning: 'alert-triangle',
+        error: 'x-octagon',
+        info: 'info'
+      };
+
+      toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl border shadow-xl backdrop-blur-md text-xs sm:text-sm font-medium transition-all duration-300 ${colors[type] || colors.info}`;
+      toast.innerHTML = `
+        <i data-lucide="${icons[type] || 'info'}" class="w-4 h-4 shrink-0"></i>
+        <span class="flex-1">${message}</span>
+      `;
+
+      container.appendChild(toast);
+      lucide.createIcons();
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(-8px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 3400);
+    }
+
+    function resetApplication() {
+      state.cliente = '';
+      state.coordenadas = '';
+      state.observaciones = '';
+      state.propertyPhotos = [];
+      state.mapImage = null;
+
+      document.getElementById('inputCliente').value = '';
+      document.getElementById('inputCoordenadas').value = '';
+      document.getElementById('inputObservaciones').value = '';
+      updateGoogleMapsLink('');
+
+      renderMediaManagerUI();
+      updateDocumentPreview();
+      goToStep(1);
+      showToast('Listo para un nuevo cliente.', 'info');
+    }
+  </script>
+</body>
+</html>
