@@ -46,6 +46,17 @@
       background-attachment: fixed;
       color: #f8fafc;
       -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: contain;
+      padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+    }
+
+    /* Evitar zoom automático en iOS/Android al enfocar inputs */
+    input, textarea, select {
+      font-size: 16px !important;
+    }
+
+    .safe-bottom-bar {
+      padding-bottom: calc(0.75rem + env(safe-area-inset-bottom));
     }
 
     .liquid-glass {
@@ -121,20 +132,20 @@
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col pb-24">
+<body class="min-h-screen flex flex-col">
 
   <!-- Barra Superior Sticky -->
-  <header class="sticky top-0 z-40 liquid-glass border-b border-white/10 px-4 py-3">
-    <div class="max-w-3xl mx-auto flex items-center justify-between">
-      <div class="flex items-center gap-2.5">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-400 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/25">
+  <header class="sticky top-0 z-40 liquid-glass border-b border-white/10 px-3.5 py-2.5">
+    <div class="max-w-3xl mx-auto flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-sky-400 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/25 shrink-0">
           <i data-lucide="file-text" class="w-5 h-5 text-white"></i>
         </div>
-        <div>
-          <h1 class="text-base sm:text-lg font-bold tracking-tight text-white leading-tight">
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-lg font-bold tracking-tight text-white leading-tight truncate">
             Croquis de Domicilio
           </h1>
-          <p class="text-xs text-slate-400">Generador de Word Editable (.docx)</p>
+          <p class="text-[11px] sm:text-xs text-slate-400 truncate">Word Editable (.docx)</p>
         </div>
       </div>
 
@@ -142,68 +153,68 @@
         type="button"
         id="btnResetAll"
         title="Reiniciar formulario"
-        class="p-2.5 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 text-slate-300 border border-white/10 transition flex items-center gap-1.5 text-xs font-medium"
+        class="min-h-[40px] px-3 py-2 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 text-slate-200 border border-white/10 transition flex items-center gap-1.5 text-xs font-semibold shrink-0"
       >
         <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
-        <span class="hidden sm:inline">Nuevo</span>
+        <span>Nuevo</span>
       </button>
     </div>
 
-    <!-- Indicador de Pasos (Stepper) -->
-    <div class="max-w-3xl mx-auto mt-3">
-      <div class="grid grid-cols-3 gap-2">
+    <!-- Indicador de Pasos (Stepper táctil) -->
+    <div class="max-w-3xl mx-auto mt-2.5">
+      <div class="grid grid-cols-3 gap-1.5 sm:gap-2">
         <button
           type="button"
           onclick="goToStep(1)"
           id="stepTab1"
-          class="step-tab flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl text-xs sm:text-sm font-semibold transition border"
+          class="step-tab min-h-[42px] flex items-center justify-center gap-1.5 py-2 px-1.5 rounded-xl text-xs sm:text-sm font-semibold transition border"
         >
-          <span class="w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold step-badge">1</span>
-          <span>Datos</span>
+          <span class="w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold step-badge shrink-0">1</span>
+          <span class="truncate">Datos</span>
         </button>
 
         <button
           type="button"
           onclick="goToStep(2)"
           id="stepTab2"
-          class="step-tab flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl text-xs sm:text-sm font-semibold transition border"
+          class="step-tab min-h-[42px] flex items-center justify-center gap-1.5 py-2 px-1.5 rounded-xl text-xs sm:text-sm font-semibold transition border"
         >
-          <span class="w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold step-badge">2</span>
-          <span>Fotos y Mapa</span>
+          <span class="w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold step-badge shrink-0">2</span>
+          <span class="truncate">Fotos</span>
         </button>
 
         <button
           type="button"
           onclick="goToStep(3)"
           id="stepTab3"
-          class="step-tab flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl text-xs sm:text-sm font-semibold transition border"
+          class="step-tab min-h-[42px] flex items-center justify-center gap-1.5 py-2 px-1.5 rounded-xl text-xs sm:text-sm font-semibold transition border"
         >
-          <span class="w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold step-badge">3</span>
-          <span>Word (.docx)</span>
+          <span class="w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold step-badge shrink-0">3</span>
+          <span class="truncate">Word</span>
         </button>
       </div>
     </div>
   </header>
 
   <!-- Toast / Notificación Flotante -->
-  <div id="toastContainer" class="fixed top-28 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md pointer-events-none flex flex-col gap-2"></div>
+  <div id="toastContainer" class="fixed top-24 left-1/2 -translate-x-1/2 z-50 w-[94%] max-w-md pointer-events-none flex flex-col gap-2"></div>
 
   <!-- Contenido Principal -->
-  <main class="flex-1 max-w-3xl w-full mx-auto px-4 pt-5">
+  <main class="flex-1 max-w-3xl w-full mx-auto px-3 sm:px-4 pt-4">
 
     <!-- ========================================================= -->
     <!-- PASO 1: DATOS DEL EXPEDIENTE                              -->
     <!-- ========================================================= -->
     <section id="step1Section" class="animate-step space-y-4">
-      <div class="liquid-glass rounded-2xl p-5 sm:p-6 space-y-5">
+      <div class="liquid-glass rounded-2xl p-4 sm:p-6 space-y-4 sm:space-y-5">
         <div class="flex items-start gap-3">
-          <div class="p-2.5 rounded-xl bg-sky-500/15 text-sky-400 border border-sky-400/20">
+          <div class="p-2.5 rounded-xl bg-sky-500/15 text-sky-400 border border-sky-400/20 shrink-0">
             <i data-lucide="user-check" class="w-5 h-5"></i>
           </div>
           <div>
-            <h2 class="text-lg font-bold text-white">1. Datos del Expediente</h2>
+            <h2 class="text-base sm:text-lg font-bold text-white">1. Datos del Expediente</h2>
             <p class="text-xs sm:text-sm text-slate-400 mt-0.5">
-              Ingresa el nombre del asesor y del cliente para rellenar automáticamente los encabezados del formato.
+              Completa asesor, cliente y ubicación GPS para rellenar automáticamente el formato.
             </p>
           </div>
         </div>
@@ -211,45 +222,46 @@
         <!-- Campo 1: Asesor de Crédito -->
         <div class="space-y-1.5">
           <label for="inputAsesor" class="block text-xs font-semibold uppercase tracking-wider text-sky-300">
-            Nombre del Asesor de Crédito <span class="text-rose-400">*</span>
+            Asesor de Crédito <span class="text-rose-400">*</span>
           </label>
           <div class="relative">
             <input
               type="text"
               id="inputAsesor"
+              autocomplete="name"
               placeholder="Ej. JUAN ABELARDO RODRIGUEZ"
               value="JUAN ABELARDO RODRIGUEZ"
-              class="w-full input-glass rounded-xl px-4 py-3.5 text-sm sm:text-base text-white placeholder-slate-500 uppercase font-medium"
+              class="w-full input-glass rounded-xl pl-4 pr-11 py-3.5 text-white placeholder-slate-500 uppercase font-medium"
             />
             <button
               type="button"
               onclick="clearInput('inputAsesor')"
               title="Limpiar campo"
-              class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-1.5"
+              class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white w-9 h-9 flex items-center justify-center rounded-lg active:bg-white/10"
             >
               <i data-lucide="x-circle" class="w-4 h-4"></i>
             </button>
           </div>
-          <p class="text-[11px] text-slate-400">Se guardará automáticamente para tus próximos croquis.</p>
+          <p class="text-[11px] text-slate-400">Se guarda en tu teléfono para futuros croquis.</p>
         </div>
 
         <!-- Campo 2: Cliente / Solicitante -->
         <div class="space-y-1.5">
           <label for="inputCliente" class="block text-xs font-semibold uppercase tracking-wider text-emerald-300">
-            Nombre del Cliente / Solicitante <span class="text-rose-400">*</span>
+            Cliente / Solicitante <span class="text-rose-400">*</span>
           </label>
           <div class="relative">
             <input
               type="text"
               id="inputCliente"
               placeholder="Ej. MARIA ELENA PEREZ GOMEZ"
-              class="w-full input-glass rounded-xl px-4 py-3.5 text-sm sm:text-base text-white placeholder-slate-500 uppercase font-medium"
+              class="w-full input-glass rounded-xl pl-4 pr-11 py-3.5 text-white placeholder-slate-500 uppercase font-medium"
             />
             <button
               type="button"
               onclick="clearInput('inputCliente')"
               title="Limpiar campo"
-              class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-1.5"
+              class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white w-9 h-9 flex items-center justify-center rounded-lg active:bg-white/10"
             >
               <i data-lucide="x-circle" class="w-4 h-4"></i>
             </button>
@@ -257,44 +269,45 @@
         </div>
 
         <!-- Campo 3: Coordenadas GPS (Bloque 3 del formato) -->
-        <div class="space-y-2.5 pt-1 border-t border-white/10">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <label for="inputCoordenadas" class="block text-xs font-semibold uppercase tracking-wider text-slate-300">
-              Ubicación / Coordenadas Exactas
-            </label>
-            <div class="flex flex-wrap items-center gap-1.5">
-              <button
-                type="button"
-                id="btnGetGPS"
-                class="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 hover:bg-emerald-500/30 active:scale-95 transition"
-              >
-                <i data-lucide="locate-fixed" class="w-3.5 h-3.5"></i>
-                <span>GPS Satélite</span>
-              </button>
-              <button
-                type="button"
-                onclick="pasteCoordsFromClipboard()"
-                class="inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-sky-500/20 text-sky-300 border border-sky-400/30 hover:bg-sky-500/30 active:scale-95 transition"
-              >
-                <i data-lucide="clipboard-paste" class="w-3.5 h-3.5"></i>
-                <span>Pegar de Maps</span>
-              </button>
-            </div>
+        <div class="space-y-2.5 pt-2 border-t border-white/10">
+          <label for="inputCoordenadas" class="block text-xs font-semibold uppercase tracking-wider text-slate-300">
+            Ubicación / Coordenadas Exactas
+          </label>
+
+          <!-- Botones grandes táctiles para GPS y Pegar de Maps -->
+          <div class="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              id="btnGetGPS"
+              class="min-h-[44px] inline-flex items-center justify-center gap-2 text-xs sm:text-sm font-bold px-3 py-2.5 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-400/35 hover:bg-emerald-500/30 active:scale-[0.98] transition"
+            >
+              <i data-lucide="locate-fixed" class="w-4 h-4 shrink-0"></i>
+              <span>GPS Satélite</span>
+            </button>
+            <button
+              type="button"
+              onclick="pasteCoordsFromClipboard()"
+              class="min-h-[44px] inline-flex items-center justify-center gap-2 text-xs sm:text-sm font-bold px-3 py-2.5 rounded-xl bg-sky-500/20 text-sky-300 border border-sky-400/35 hover:bg-sky-500/30 active:scale-[0.98] transition"
+            >
+              <i data-lucide="clipboard-paste" class="w-4 h-4 shrink-0"></i>
+              <span>Pegar de Maps</span>
+            </button>
           </div>
 
           <div class="flex gap-2">
             <input
               type="text"
               id="inputCoordenadas"
-              placeholder="Pega enlace/coordenadas de Maps o escribe lugar (ej. Zona 1, Santa Cruz del Quiché)"
-              class="flex-1 input-glass rounded-xl px-4 py-3 text-sm text-white placeholder-slate-500"
+              inputmode="text"
+              placeholder="Coordenadas o lugar (ej. Zona 1, Quiché)"
+              class="flex-1 min-w-0 input-glass rounded-xl px-3.5 py-3 text-white placeholder-slate-500"
             />
             <button
               type="button"
               id="btnSearchPlace"
               onclick="searchLocationByQuery()"
               title="Buscar coordenadas del lugar escrito"
-              class="px-3.5 py-3 rounded-xl bg-indigo-500/25 hover:bg-indigo-500/35 text-indigo-200 border border-indigo-400/30 text-xs font-semibold flex items-center gap-1.5 active:scale-95 transition shrink-0"
+              class="min-h-[46px] px-3.5 rounded-xl bg-indigo-500/25 hover:bg-indigo-500/35 text-indigo-200 border border-indigo-400/30 text-xs font-bold flex items-center gap-1.5 active:scale-95 transition shrink-0"
             >
               <i data-lucide="search" class="w-4 h-4"></i>
               <span>Buscar</span>
@@ -303,7 +316,7 @@
               type="button"
               onclick="copyCoordsToClipboard()"
               title="Copiar coordenadas"
-              class="px-3 py-3 rounded-xl bg-white/10 hover:bg-white/15 text-slate-200 border border-white/15 text-xs font-semibold flex items-center gap-1.5 active:scale-95 transition shrink-0"
+              class="min-h-[46px] w-11 rounded-xl bg-white/10 hover:bg-white/15 text-slate-200 border border-white/15 flex items-center justify-center active:scale-95 transition shrink-0"
             >
               <i data-lucide="copy" class="w-4 h-4"></i>
             </button>
@@ -312,43 +325,43 @@
           <!-- Resultados de búsqueda de dirección/aldea -->
           <div id="placeResultsBox" class="hidden rounded-xl bg-slate-900/95 border border-indigo-400/30 divide-y divide-white/10 overflow-hidden"></div>
 
-          <div class="rounded-xl bg-slate-900/60 border border-white/10 p-3 space-y-2">
-            <p class="text-[11px] text-slate-300 leading-relaxed">
-              <strong class="text-emerald-300">Captura Satelital Automática:</strong> Al detectar el GPS, buscar un lugar o pegar las coordenadas/enlace de <a id="btnOpenGoogleMapsExt" href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer" class="underline text-sky-300 font-semibold">Google Maps</a>, se generará automáticamente la <strong>foto satelital con pin</strong> para la hoja final del Word.
+          <div class="rounded-xl bg-slate-900/60 border border-white/10 p-3 space-y-2.5">
+            <p class="text-xs text-slate-300 leading-relaxed">
+              <strong class="text-emerald-300">Captura Satelital Automática:</strong> Al detectar GPS o pegar coordenadas de <a id="btnOpenGoogleMapsExt" href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer" class="underline text-sky-300 font-semibold">Google Maps</a>, se genera sola la <strong>foto satelital</strong> para la hoja final.
             </p>
 
             <!-- Vista previa instantánea de la captura satelital generada -->
-            <div id="step1SatPreviewBox" class="hidden pt-2 border-t border-white/10 space-y-2">
+            <div id="step1SatPreviewBox" class="hidden pt-2.5 border-t border-white/10 space-y-2.5">
               <div class="flex items-center justify-between gap-2">
-                <span class="text-[11px] font-bold text-emerald-300 flex items-center gap-1.5">
-                  <i data-lucide="satellite" class="w-3.5 h-3.5"></i>
-                  <span>Satélite Google Maps Listo para Word</span>
+                <span class="text-xs font-bold text-emerald-300 flex items-center gap-1.5">
+                  <i data-lucide="satellite" class="w-4 h-4 shrink-0"></i>
+                  <span>Satélite Google Maps</span>
                 </span>
-                <div class="flex items-center gap-1">
+                <div class="flex items-center gap-1.5">
                   <button
                     type="button"
                     onclick="changeSatelliteZoom(-1)"
                     title="Alejar zoom satelital"
-                    class="px-2 py-1 rounded bg-white/10 hover:bg-white/20 text-[11px] font-bold text-white"
+                    class="w-9 h-9 rounded-lg bg-white/10 hover:bg-white/20 active:scale-95 text-base font-bold text-white flex items-center justify-center"
                   >−</button>
-                  <span id="satZoomBadge" class="text-[10px] font-mono text-slate-300 px-1.5">Zoom 20</span>
+                  <span id="satZoomBadge" class="text-xs font-mono text-slate-200 px-1.5">Z20</span>
                   <button
                     type="button"
                     onclick="changeSatelliteZoom(1)"
                     title="Acercar zoom satelital"
-                    class="px-2 py-1 rounded bg-white/10 hover:bg-white/20 text-[11px] font-bold text-white"
+                    class="w-9 h-9 rounded-lg bg-white/10 hover:bg-white/20 active:scale-95 text-base font-bold text-white flex items-center justify-center"
                   >+</button>
                 </div>
               </div>
               <div class="relative rounded-xl overflow-hidden border border-emerald-400/30 bg-black/50 flex items-center justify-center">
-                <img id="step1SatPreviewImg" src="" alt="Vista satelital Google Maps generada" class="w-full max-h-56 object-contain" />
+                <img id="step1SatPreviewImg" src="" alt="Vista satelital Google Maps generada" class="w-full max-h-52 object-contain" />
               </div>
             </div>
           </div>
         </div>
 
         <!-- Campo 4: Observaciones -->
-        <div class="space-y-1.5 pt-1 border-t border-white/10">
+        <div class="space-y-1.5 pt-2 border-t border-white/10">
           <label for="inputObservaciones" class="block text-xs font-semibold uppercase tracking-wider text-slate-300">
             Observaciones (Opcional)
           </label>
@@ -356,20 +369,8 @@
             id="inputObservaciones"
             rows="2"
             placeholder="Ej. Casa color blanco de dos niveles frente a tienda..."
-            class="w-full input-glass rounded-xl px-4 py-3 text-sm text-white placeholder-slate-500 resize-none"
+            class="w-full input-glass rounded-xl px-4 py-3 text-white placeholder-slate-500 resize-none"
           ></textarea>
-        </div>
-
-        <!-- Botón Siguiente -->
-        <div class="pt-2">
-          <button
-            type="button"
-            onclick="validateAndNextStep1()"
-            class="w-full py-3.5 px-5 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white font-bold text-sm sm:text-base shadow-lg shadow-sky-500/25 active:scale-[0.99] transition flex items-center justify-center gap-2"
-          >
-            <span>Continuar a Fotos y Mapa</span>
-            <i data-lucide="arrow-right" class="w-5 h-5"></i>
-          </button>
         </div>
       </div>
     </section>
@@ -377,28 +378,26 @@
     <!-- ========================================================= -->
     <!-- PASO 2: SUBIDA Y CLASIFICACIÓN INTELIGENTE DE FOTOS       -->
     <!-- ========================================================= -->
-    <section id="step2Section" class="hidden animate-step space-y-5">
-      <div class="liquid-glass rounded-2xl p-5 sm:p-6 space-y-4">
-        <div class="flex items-start justify-between gap-3">
-          <div class="flex items-start gap-3">
-            <div class="p-2.5 rounded-xl bg-indigo-500/15 text-indigo-400 border border-indigo-400/20">
-              <i data-lucide="images" class="w-5 h-5"></i>
-            </div>
-            <div>
-              <h2 class="text-lg font-bold text-white">2. Fotografías y Mapa Satelital</h2>
-              <p class="text-xs sm:text-sm text-slate-400 mt-0.5">
-                Toma fotos en el lugar o súbelas desde tu galería. Se acomodarán <strong class="text-sky-300">4 fotos verticales por hoja</strong> y el mapa satelital al final.
-              </p>
-            </div>
+    <section id="step2Section" class="hidden animate-step space-y-4">
+      <div class="liquid-glass rounded-2xl p-4 sm:p-6 space-y-4">
+        <div class="flex items-start gap-3">
+          <div class="p-2.5 rounded-xl bg-indigo-500/15 text-indigo-400 border border-indigo-400/20 shrink-0">
+            <i data-lucide="images" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-white">2. Fotos y Mapa Satelital</h2>
+            <p class="text-xs sm:text-sm text-slate-400 mt-0.5">
+              Se acomodan <strong class="text-sky-300">4 fotos verticales por hoja</strong> y el mapa satelital en la hoja final.
+            </p>
           </div>
         </div>
 
-        <!-- Botón / Dropzone Principal para subir múltiples fotos + Cámara Directa en Sitio -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <!-- Botones táctiles grandes para Cámara y Galería -->
+        <div class="grid grid-cols-2 gap-2.5 sm:gap-3">
           <!-- Opción 1: Tomar Foto en el Lugar con la Cámara -->
           <label
             for="cameraCaptureInput"
-            class="cursor-pointer rounded-2xl border-2 border-emerald-400/40 bg-emerald-500/10 hover:bg-emerald-500/15 active:bg-emerald-500/20 transition p-5 text-center flex flex-col items-center justify-center"
+            class="cursor-pointer rounded-2xl border-2 border-emerald-400/45 bg-emerald-500/15 hover:bg-emerald-500/20 active:scale-[0.98] transition p-4 text-center flex flex-col items-center justify-center min-h-[124px]"
           >
             <input
               type="file"
@@ -407,14 +406,14 @@
               capture="environment"
               class="hidden"
             />
-            <div class="w-12 h-12 rounded-2xl bg-emerald-500/25 text-emerald-300 flex items-center justify-center mb-2.5 shadow-lg shadow-emerald-500/15">
+            <div class="w-11 h-11 rounded-2xl bg-emerald-500/25 text-emerald-300 flex items-center justify-center mb-2 shadow-lg shadow-emerald-500/15">
               <i data-lucide="camera" class="w-6 h-6"></i>
             </div>
-            <p class="text-sm sm:text-base font-bold text-white">
-              Tomar Foto en el Lugar
+            <p class="text-xs sm:text-sm font-bold text-white leading-tight">
+              Tomar Foto
             </p>
-            <p class="text-xs text-emerald-200/80 mt-1">
-              Abre la cámara del celular para fotografiar el domicilio en sitio
+            <p class="text-[11px] text-emerald-200/80 mt-1 leading-tight">
+              Cámara en el sitio
             </p>
           </label>
 
@@ -422,7 +421,7 @@
           <label
             for="multiImageInput"
             id="dropZone"
-            class="cursor-pointer rounded-2xl border-2 border-dashed border-sky-400/40 bg-sky-500/5 hover:bg-sky-500/10 active:bg-sky-500/15 transition p-5 text-center flex flex-col items-center justify-center"
+            class="cursor-pointer rounded-2xl border-2 border-dashed border-sky-400/45 bg-sky-500/10 hover:bg-sky-500/15 active:scale-[0.98] transition p-4 text-center flex flex-col items-center justify-center min-h-[124px]"
           >
             <input
               type="file"
@@ -431,14 +430,14 @@
               accept="image/*"
               class="hidden"
             />
-            <div class="w-12 h-12 rounded-2xl bg-sky-500/20 text-sky-300 flex items-center justify-center mb-2.5">
+            <div class="w-11 h-11 rounded-2xl bg-sky-500/20 text-sky-300 flex items-center justify-center mb-2">
               <i data-lucide="upload-cloud" class="w-6 h-6"></i>
             </div>
-            <p class="text-sm sm:text-base font-bold text-white">
-              Subir desde Galería
+            <p class="text-xs sm:text-sm font-bold text-white leading-tight">
+              Subir Galería
             </p>
-            <p class="text-xs text-slate-400 mt-1">
-              Selecciona varias fotos guardadas o capturas de pantalla
+            <p class="text-[11px] text-slate-300/80 mt-1 leading-tight">
+              Varias a la vez
             </p>
           </label>
         </div>
@@ -451,193 +450,212 @@
           <button
             type="button"
             onclick="clearAllPhotos()"
-            class="text-xs font-medium text-rose-300 hover:text-rose-200 px-3 py-1.5 rounded-lg bg-rose-500/10 border border-rose-500/20 flex items-center gap-1.5"
+            class="min-h-[36px] text-xs font-semibold text-rose-300 hover:text-rose-200 px-3 py-1.5 rounded-lg bg-rose-500/15 border border-rose-500/25 flex items-center gap-1.5 active:scale-95"
           >
             <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-            <span>Limpiar todo</span>
+            <span>Borrar todo</span>
           </button>
         </div>
       </div>
 
       <!-- SECCIÓN A: FOTOS DEL DOMICILIO (4 POR HOJA EN CUADRÍCULA 2x2) -->
-      <div class="liquid-card rounded-2xl p-4 sm:p-5 space-y-3">
+      <div class="liquid-card rounded-2xl p-3.5 sm:p-5 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-2">
             <span class="px-2.5 py-1 rounded-lg bg-sky-500/20 text-sky-300 border border-sky-400/30 text-xs font-bold">
-              FOTOS DEL INMUEBLE (<span id="photoCountLabel">0</span>)
+              FOTOS (<span id="photoCountLabel">0</span>)
             </span>
-            <h3 class="text-sm sm:text-base font-bold text-white">Cuadrícula 2×2 por Hoja</h3>
+            <h3 class="text-sm sm:text-base font-bold text-white">Cuadrícula 2×2</h3>
           </div>
-          <label class="cursor-pointer text-xs font-semibold text-sky-300 hover:text-sky-200 flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-500/15 border border-sky-500/30 active:scale-95 transition">
-            <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i>
-            <span>Agregar más fotos</span>
+          <label class="cursor-pointer min-h-[38px] text-xs font-bold text-sky-300 hover:text-sky-200 flex items-center gap-1.5 px-3 py-2 rounded-xl bg-sky-500/15 border border-sky-500/30 active:scale-95 transition">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+            <span>+ Agregar</span>
             <input type="file" multiple accept="image/*" class="hidden" onchange="handleAddPropertyPhotos(event)" />
           </label>
         </div>
 
         <p class="text-xs text-slate-400">
-          Todas las fotos del inmueble se ajustan automáticamente a <strong class="text-sky-300">orientación vertical (3:4)</strong> y se agrupan <strong class="text-slate-200">4 por hoja en cuadrícula 2×2</strong>.
+          Se orientan en <strong class="text-sky-300">vertical (3:4)</strong> y se agrupan <strong class="text-slate-200">4 por hoja</strong>.
         </p>
 
         <!-- Contenedor dinámico agrupado por hojas (4 fotos por hoja) -->
         <div id="photosPagesContainer" class="space-y-4">
-          <div class="rounded-xl bg-slate-950/60 border border-dashed border-white/15 py-10 px-4 text-center">
+          <div class="rounded-xl bg-slate-950/60 border border-dashed border-white/15 py-8 px-4 text-center">
             <i data-lucide="camera" class="w-8 h-8 text-slate-600 mx-auto mb-2"></i>
             <p class="text-xs sm:text-sm text-slate-400">Aún no has agregado fotografías del inmueble.</p>
-            <p class="text-[11px] text-slate-500 mt-1">Se acomodarán automáticamente 4 fotos por cada hoja de Word.</p>
           </div>
         </div>
       </div>
 
       <!-- SECCIÓN B: HOJA FINAL EXCLUSIVA PARA IMAGEN SATELITAL GOOGLE MAPS -->
-      <div class="liquid-card rounded-2xl p-4 sm:p-5 space-y-3 border-emerald-500/30" id="mapSlotCard">
+      <div class="liquid-card rounded-2xl p-3.5 sm:p-5 space-y-3 border-emerald-500/30" id="mapSlotCard">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-2">
             <span class="px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-xs font-bold">
-              HOJA FINAL EXCLUSIVA
+              HOJA FINAL
             </span>
-            <h3 class="text-sm sm:text-base font-bold text-white">Imagen Satelital (Maps)</h3>
+            <h3 class="text-sm sm:text-base font-bold text-white">Mapa Satelital</h3>
           </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <label class="cursor-pointer text-xs font-semibold text-emerald-300 hover:text-emerald-200 flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 active:scale-95 transition">
-              <i data-lucide="map" class="w-3.5 h-3.5"></i>
-              <span>Subir captura de Maps</span>
-              <input type="file" accept="image/*" class="hidden" onchange="handleSingleMapUpload(event)" />
-            </label>
-          </div>
+          <label class="cursor-pointer min-h-[38px] text-xs font-bold text-emerald-300 hover:text-emerald-200 flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/30 active:scale-95 transition">
+            <i data-lucide="map" class="w-4 h-4"></i>
+            <span>Subir captura</span>
+            <input type="file" accept="image/*" class="hidden" onchange="handleSingleMapUpload(event)" />
+          </label>
         </div>
 
-        <p class="text-xs text-slate-400">
-          Esta imagen ocupa ella sola la <strong class="text-emerald-300">última hoja en horizontal</strong> junto a las <strong class="text-slate-200">Coordenadas</strong> y <strong class="text-slate-200">Observaciones</strong>.
-        </p>
-
-        <div id="mapSlotPreview" class="relative rounded-xl bg-slate-950/60 border border-white/10 min-h-[180px] flex flex-col items-center justify-center overflow-hidden p-3">
+        <div id="mapSlotPreview" class="relative rounded-xl bg-slate-950/60 border border-white/10 min-h-[160px] flex flex-col items-center justify-center overflow-hidden p-3">
           <i data-lucide="satellite" class="w-8 h-8 text-slate-600 mb-2"></i>
           <p class="text-xs text-slate-500">Sin captura satelital asignada</p>
         </div>
 
-        <div id="mapSlotControls" class="hidden flex items-center justify-between gap-2 pt-1">
+        <div id="mapSlotControls" class="hidden grid grid-cols-3 gap-2 pt-1">
           <button
             type="button"
             onclick="rotateMapImage()"
-            class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-xs font-medium text-slate-200 flex items-center gap-1.5"
+            class="min-h-[40px] px-2.5 py-2 rounded-xl bg-white/10 hover:bg-white/15 active:scale-95 text-xs font-semibold text-slate-200 flex items-center justify-center gap-1.5"
           >
             <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i>
-            <span>Rotar 90°</span>
+            <span>Rotar</span>
           </button>
 
           <button
             type="button"
             onclick="demoteMapToPhotos()"
-            class="px-3 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-400/30 text-xs font-medium text-sky-300"
+            class="min-h-[40px] px-2.5 py-2 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 active:scale-95 border border-sky-400/30 text-xs font-semibold text-sky-300 flex items-center justify-center"
           >
-            Mover a fotos normales
+            A fotos 2×2
           </button>
 
           <button
             type="button"
             onclick="removeMapImage()"
-            class="p-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-300"
+            class="min-h-[40px] px-2.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 active:scale-95 text-xs font-semibold text-rose-300 flex items-center justify-center gap-1"
             title="Quitar imagen satelital"
           >
-            <i data-lucide="trash-2" class="w-4 h-4"></i>
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            <span>Quitar</span>
           </button>
         </div>
-      </div>
-
-      <!-- Botones de navegación Paso 2 -->
-      <div class="grid grid-cols-2 gap-3 pt-1">
-        <button
-          type="button"
-          onclick="goToStep(1)"
-          class="py-3.5 px-4 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 font-semibold text-sm flex items-center justify-center gap-2 transition"
-        >
-          <i data-lucide="arrow-left" class="w-4 h-4"></i>
-          <span>Atrás</span>
-        </button>
-
-        <button
-          type="button"
-          onclick="goToStep(3)"
-          class="py-3.5 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-bold text-sm shadow-lg shadow-emerald-500/25 flex items-center justify-center gap-2 transition"
-        >
-          <span>Ver Documento Word</span>
-          <i data-lucide="file-check-2" class="w-4 h-4"></i>
-        </button>
       </div>
     </section>
 
     <!-- ========================================================= -->
     <!-- PASO 3: VISTA PREVIA REAL POR HOJAS Y DESCARGA .DOCX      -->
     <!-- ========================================================= -->
-    <section id="step3Section" class="hidden animate-step space-y-5">
-      <div class="liquid-glass rounded-2xl p-4 sm:p-5 space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <section id="step3Section" class="hidden animate-step space-y-4">
+      <div class="liquid-glass rounded-2xl p-4 sm:p-5 space-y-3">
+        <div class="flex items-start justify-between gap-2">
           <div>
-            <h2 class="text-lg font-bold text-white flex items-center gap-2">
-              <i data-lucide="file-spreadsheet" class="w-5 h-5 text-emerald-400"></i>
-              <span>Documento Listo para Word</span>
+            <h2 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+              <i data-lucide="file-spreadsheet" class="w-5 h-5 text-emerald-400 shrink-0"></i>
+              <span>Documento Listo</span>
             </h2>
             <p class="text-xs text-slate-400 mt-0.5">
-              4 fotos verticales por hoja + hoja final horizontal para la imagen satelital de Maps.
+              4 fotos verticales por hoja + hoja final horizontal satelital.
             </p>
           </div>
-        </div>
-
-        <button
-          type="button"
-          id="btnDownloadDocx"
-          onclick="generateAndDownloadDocx()"
-          class="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-blue-600 via-indigo-600 to-emerald-600 hover:brightness-110 text-white font-extrabold text-base shadow-xl shadow-indigo-600/30 active:scale-[0.99] transition flex items-center justify-center gap-3"
-        >
-          <i data-lucide="download" class="w-5 h-5"></i>
-          <span>Descargar Word Editable (.docx)</span>
-        </button>
-
-        <div class="flex items-center justify-between text-xs text-slate-400 pt-1">
-          <span class="truncate max-w-[70%]">
-            Archivo: <strong id="previewFileName" class="text-sky-300">Croquis_Domicilio.docx</strong>
-          </span>
           <button
             type="button"
             onclick="goToStep(2)"
-            class="text-sky-400 hover:underline font-semibold flex items-center gap-1"
+            class="min-h-[36px] px-3 py-1.5 rounded-xl bg-sky-500/15 border border-sky-400/30 text-xs text-sky-300 font-semibold flex items-center gap-1 shrink-0 active:scale-95"
           >
             <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
-            <span>Editar fotos</span>
+            <span>Editar</span>
           </button>
+        </div>
+
+        <div class="text-xs text-slate-300 bg-slate-900/60 px-3 py-2 rounded-xl border border-white/10 truncate">
+          Archivo: <strong id="previewFileName" class="text-sky-300">Croquis_Domicilio.docx</strong>
         </div>
       </div>
 
       <!-- VISTA PREVIA VISUAL DINÁMICA DE TODAS LAS HOJAS DEL DOCUMENTO WORD -->
-      <div class="space-y-6">
+      <div class="space-y-4">
         <div class="flex items-center justify-between px-1">
-          <span class="text-xs font-bold uppercase tracking-wider text-slate-400">
-            Vista Previa por Hojas Reales
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+            Vista Previa de Hojas
           </span>
-          <span id="totalPagesBadge" class="text-xs font-bold px-3 py-1 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/30">
+          <span id="totalPagesBadge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/30">
             Total: 2 hojas
           </span>
         </div>
 
         <!-- Aquí se renderizan dinámicamente las hojas 2x2 y la hoja final satelital -->
-        <div id="dynamicWordPagesPreview" class="space-y-6"></div>
-      </div>
-
-      <!-- Botón inferior secundario -->
-      <div class="pt-2 pb-6">
-        <button
-          type="button"
-          onclick="generateAndDownloadDocx()"
-          class="w-full py-4 px-6 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm sm:text-base shadow-lg shadow-emerald-600/25 flex items-center justify-center gap-2 transition"
-        >
-          <i data-lucide="file-down" class="w-5 h-5"></i>
-          <span>Descargar Archivo Word (.docx)</span>
-        </button>
+        <div id="dynamicWordPagesPreview" class="space-y-5"></div>
       </div>
     </section>
 
   </main>
+
+  <!-- Barra de Acción Inferior Fija (Optimizada para pulgar en celular) -->
+  <nav class="fixed bottom-0 inset-x-0 z-40 liquid-glass border-t border-white/15 px-3.5 pt-2.5 safe-bottom-bar">
+    <div class="max-w-3xl mx-auto">
+      <!-- Acción Paso 1 -->
+      <div id="bottomBarStep1">
+        <button
+          type="button"
+          onclick="validateAndNextStep1()"
+          class="w-full min-h-[48px] py-3 px-5 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white font-bold text-sm sm:text-base shadow-lg shadow-sky-500/25 active:scale-[0.99] transition flex items-center justify-center gap-2"
+        >
+          <span>Continuar a Fotos y Mapa</span>
+          <i data-lucide="arrow-right" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Acción Paso 2 -->
+      <div id="bottomBarStep2" class="hidden grid grid-cols-3 gap-2.5">
+        <button
+          type="button"
+          onclick="goToStep(1)"
+          class="min-h-[48px] py-3 px-3 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-slate-200 font-semibold text-sm flex items-center justify-center gap-1.5 active:scale-[0.98] transition"
+        >
+          <i data-lucide="arrow-left" class="w-4 h-4"></i>
+          <span>Datos</span>
+        </button>
+
+        <button
+          type="button"
+          onclick="goToStep(3)"
+          class="col-span-2 min-h-[48px] py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-bold text-sm sm:text-base shadow-lg shadow-emerald-500/25 flex items-center justify-center gap-2 active:scale-[0.99] transition"
+        >
+          <span>Ver Word (.docx)</span>
+          <i data-lucide="file-check-2" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Acción Paso 3 -->
+      <div id="bottomBarStep3" class="hidden flex gap-2">
+        <button
+          type="button"
+          onclick="goToStep(2)"
+          class="min-h-[48px] px-3.5 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-slate-200 font-semibold text-sm flex items-center justify-center active:scale-[0.98] transition shrink-0"
+          title="Volver a Fotos"
+        >
+          <i data-lucide="arrow-left" class="w-5 h-5"></i>
+        </button>
+
+        <button
+          type="button"
+          id="btnDownloadDocx"
+          onclick="generateAndDownloadDocx()"
+          class="flex-1 min-h-[48px] py-3 px-4 rounded-xl bg-gradient-to-r from-blue-600 via-indigo-600 to-emerald-600 hover:brightness-110 text-white font-extrabold text-sm sm:text-base shadow-xl shadow-indigo-600/30 active:scale-[0.99] transition flex items-center justify-center gap-2"
+        >
+          <i data-lucide="download" class="w-5 h-5 shrink-0"></i>
+          <span>Descargar Word (.docx)</span>
+        </button>
+
+        <button
+          type="button"
+          id="btnShareDocx"
+          onclick="generateAndDownloadDocx(true)"
+          class="min-h-[48px] px-3.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/35 text-emerald-300 font-bold text-sm flex items-center justify-center active:scale-[0.98] transition shrink-0"
+          title="Compartir por WhatsApp / Correo"
+        >
+          <i data-lucide="share-2" class="w-5 h-5"></i>
+        </button>
+      </div>
+    </div>
+  </nav>
 
   <script>
     // =========================================================================
@@ -661,17 +679,20 @@
       for (let i = 1; i <= 3; i++) {
         const sec = document.getElementById(`step${i}Section`);
         const tab = document.getElementById(`stepTab${i}`);
+        const bar = document.getElementById(`bottomBarStep${i}`);
         if (!sec || !tab) continue;
 
         const badge = tab.querySelector('.step-badge');
         if (i === stepNumber) {
           sec.classList.remove('hidden');
-          tab.className = 'step-tab flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl text-xs sm:text-sm font-semibold transition border bg-sky-500/20 border-sky-400/50 text-white shadow-sm';
-          if (badge) badge.className = 'w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold step-badge bg-sky-400 text-slate-950';
+          if (bar) bar.classList.remove('hidden');
+          tab.className = 'step-tab min-h-[42px] flex items-center justify-center gap-1.5 py-2 px-1.5 rounded-xl text-xs sm:text-sm font-semibold transition border bg-sky-500/20 border-sky-400/50 text-white shadow-sm';
+          if (badge) badge.className = 'w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold step-badge bg-sky-400 text-slate-950 shrink-0';
         } else {
           sec.classList.add('hidden');
-          tab.className = 'step-tab flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl text-xs sm:text-sm font-semibold transition border bg-white/5 border-white/10 text-slate-400 hover:text-slate-200';
-          if (badge) badge.className = 'w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold step-badge bg-white/10 text-slate-300';
+          if (bar) bar.classList.add('hidden');
+          tab.className = 'step-tab min-h-[42px] flex items-center justify-center gap-1.5 py-2 px-1.5 rounded-xl text-xs sm:text-sm font-semibold transition border bg-white/5 border-white/10 text-slate-400 hover:text-slate-200';
+          if (badge) badge.className = 'w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold step-badge bg-white/10 text-slate-300 shrink-0';
         }
       }
 
@@ -928,7 +949,7 @@
       if (nextZoom === state.satZoom) return;
       state.satZoom = nextZoom;
       const badge = document.getElementById('satZoomBadge');
-      if (badge) badge.textContent = `Zoom ${state.satZoom}`;
+      if (badge) badge.textContent = `Z${state.satZoom}`;
       generateSatelliteImageFromCoords(state.lastCoords.lat, state.lastCoords.lng, state.satZoom, false);
     }
 
@@ -938,7 +959,7 @@
       state.satZoom = zoom;
 
       const badge = document.getElementById('satZoomBadge');
-      if (badge) badge.textContent = `Zoom ${zoom}`;
+      if (badge) badge.textContent = `Z${zoom}`;
 
       const width = 960;
       const height = 560;
@@ -1732,14 +1753,14 @@
               .join('');
 
             return `
-              <div class="rounded-2xl border border-sky-400/20 bg-slate-900/60 p-3.5 space-y-3">
+              <div class="rounded-2xl border border-sky-400/20 bg-slate-900/60 p-2.5 sm:p-3.5 space-y-2.5">
                 <div class="flex items-center justify-between">
-                  <span class="text-xs font-bold text-sky-300 flex items-center gap-1.5">
-                    <i data-lucide="grid-2x2" class="w-4 h-4"></i>
-                    <span>HOJA ${pageIdx + 1} DE WORD (Cuadrícula 2×2 · ${pageItems.length}/4 fotos)</span>
+                  <span class="text-[11px] sm:text-xs font-bold text-sky-300 flex items-center gap-1.5">
+                    <i data-lucide="grid-2x2" class="w-4 h-4 shrink-0"></i>
+                    <span>HOJA ${pageIdx + 1} (${pageItems.length}/4 fotos)</span>
                   </span>
                 </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="grid grid-cols-2 gap-2 sm:gap-3">
                   ${cellsHtml}
                 </div>
               </div>
@@ -1920,7 +1941,7 @@
       };
     }
 
-    async function generateAndDownloadDocx() {
+    async function generateAndDownloadDocx(shareViaNative = false) {
       const btn = document.getElementById('btnDownloadDocx');
       const originalHtml = btn.innerHTML;
 
@@ -1931,7 +1952,7 @@
         }
 
         btn.disabled = true;
-        btn.innerHTML = `<i data-lucide="loader-2" class="w-5 h-5 animate-spin"></i><span>Generando archivo Word (.docx)...</span>`;
+        btn.innerHTML = `<i data-lucide="loader-2" class="w-5 h-5 animate-spin"></i><span>Generando Word (.docx)...</span>`;
         lucide.createIcons();
 
         const {
@@ -2261,6 +2282,22 @@
           .replace(/\s+/g, '_');
         const fileName = `Croquis_Domicilio_${safeCliente || 'Cliente'}.docx`;
 
+        // Si el usuario tocó el botón Compartir en celular y el navegador soporta Web Share con archivos
+        if (shareViaNative && navigator.share && navigator.canShare) {
+          const docxFile = new File([blob], fileName, {
+            type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+          });
+          if (navigator.canShare({ files: [docxFile] })) {
+            await navigator.share({
+              title: `Croquis de Domicilio - ${clienteName}`,
+              text: `Adjunto formato Croquis de Domicilio de ${clienteName}`,
+              files: [docxFile]
+            });
+            showToast('¡Documento compartido correctamente!', 'success');
+            return;
+          }
+        }
+
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
@@ -2272,6 +2309,7 @@
 
         showToast(`¡Archivo "${fileName}" descargado con éxito!`, 'success');
       } catch (error) {
+        if (error && error.name === 'AbortError') return;
         console.error('Error generando DOCX:', error);
         showToast('Hubo un problema al generar el archivo Word.', 'error');
       } finally {
