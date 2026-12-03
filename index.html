@@ -314,10 +314,36 @@
 
           <div class="rounded-xl bg-slate-900/60 border border-white/10 p-3 space-y-2">
             <p class="text-[11px] text-slate-300 leading-relaxed">
-              <strong class="text-emerald-300">¿Cómo obtener tu punto exacto en 5 segundos?</strong><br/>
-              1. Abre <a id="btnOpenGoogleMapsExt" href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer" class="underline text-sky-300 font-semibold">Google Maps</a>, mantén presionada tu ubicación exacta, copia las coordenadas o comparte el enlace y presiona <strong class="text-sky-300">"Pegar de Maps"</strong>.<br/>
-              2. O toma una foto con ubicación activada en el Paso 2 y las coordenadas se llenarán solas.
+              <strong class="text-emerald-300">Captura Satelital Automática:</strong> Al detectar el GPS, buscar un lugar o pegar las coordenadas/enlace de <a id="btnOpenGoogleMapsExt" href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer" class="underline text-sky-300 font-semibold">Google Maps</a>, se generará automáticamente la <strong>foto satelital con pin</strong> para la hoja final del Word.
             </p>
+
+            <!-- Vista previa instantánea de la captura satelital generada -->
+            <div id="step1SatPreviewBox" class="hidden pt-2 border-t border-white/10 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-bold text-emerald-300 flex items-center gap-1.5">
+                  <i data-lucide="satellite" class="w-3.5 h-3.5"></i>
+                  <span>Captura Satelital Lista para Word</span>
+                </span>
+                <div class="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onclick="changeSatelliteZoom(-1)"
+                    title="Alejar zoom satelital"
+                    class="px-2 py-1 rounded bg-white/10 hover:bg-white/20 text-[11px] font-bold text-white"
+                  >−</button>
+                  <span id="satZoomBadge" class="text-[10px] font-mono text-slate-300 px-1.5">Zoom 18</span>
+                  <button
+                    type="button"
+                    onclick="changeSatelliteZoom(1)"
+                    title="Acercar zoom satelital"
+                    class="px-2 py-1 rounded bg-white/10 hover:bg-white/20 text-[11px] font-bold text-white"
+                  >+</button>
+                </div>
+              </div>
+              <div class="relative rounded-xl overflow-hidden border border-emerald-400/30 bg-black/50 flex items-center justify-center">
+                <img id="step1SatPreviewImg" src="" alt="Vista satelital generada" class="w-full max-h-52 object-contain" />
+              </div>
+            </div>
           </div>
         </div>
 
@@ -624,7 +650,9 @@
       coordenadas: '',
       observaciones: '',
       propertyPhotos: [],
-      mapImage: null
+      mapImage: null,
+      satZoom: 18,
+      lastCoords: null
     };
 
     function goToStep(stepNumber) {
@@ -733,6 +761,10 @@
           state.coordenadas = extracted || val;
           updateGoogleMapsLink(state.coordenadas);
           updateDocumentPreview();
+          if (extracted) {
+            const [lat, lng] = extracted.split(',').map(Number);
+            generateSatelliteImageFromCoords(lat, lng, state.satZoom, false);
+          }
         });
 
         inputCoordenadas.addEventListener('keydown', (e) => {
@@ -835,7 +867,13 @@
             state.coordenadas = extracted;
             updateGoogleMapsLink(extracted);
             updateDocumentPreview();
-            showToast(`Ubicación pegada: ${extracted}`, 'success');
+            const parsed = extractCoordsFromText(extracted);
+            if (parsed) {
+              const [lat, lng] = parsed.split(',').map(Number);
+              await generateSatelliteImageFromCoords(lat, lng, state.satZoom, true);
+            } else {
+              showToast(`Ubicación pegada: ${extracted}`, 'success');
+            }
             return;
           }
         }
@@ -863,7 +901,158 @@
       }
     }
 
-    function applyDetectedLocation(lat, lng, sourceLabel) {
+    // =========================================================================
+    // GENERACIÓN AUTOMÁTICA DE CAPTURA SATELITAL DESDE COORDENADAS (LAT, LNG)
+    // =========================================================================
+    function latLngToTilePoint(lat, lng, zoom) {
+      const scale = Math.pow(2, zoom);
+      const x = ((lng + 180) / 360) * scale;
+      const latRad = (lat * Math.PI) / 180;
+      const y = ((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2) * scale;
+      return { x, y };
+    }
+
+    function loadTileWithCors(url) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = url;
+      });
+    }
+
+    function changeSatelliteZoom(delta) {
+      if (!state.lastCoords) return;
+      const nextZoom = Math.min(19, Math.max(14, state.satZoom + delta));
+      if (nextZoom === state.satZoom) return;
+      state.satZoom = nextZoom;
+      const badge = document.getElementById('satZoomBadge');
+      if (badge) badge.textContent = `Zoom ${state.satZoom}`;
+      generateSatelliteImageFromCoords(state.lastCoords.lat, state.lastCoords.lng, state.satZoom, false);
+    }
+
+    async function generateSatelliteImageFromCoords(lat, lng, zoom = 18, notify = true) {
+      if (isNaN(lat) || isNaN(lng)) return;
+      state.lastCoords = { lat, lng };
+      state.satZoom = zoom;
+
+      const badge = document.getElementById('satZoomBadge');
+      if (badge) badge.textContent = `Zoom ${zoom}`;
+
+      const width = 960;
+      const height = 560;
+      const tileSize = 256;
+      const center = latLngToTilePoint(lat, lng, zoom);
+
+      const centerTileX = Math.floor(center.x);
+      const centerTileY = Math.floor(center.y);
+      const offsetPxX = (center.x - centerTileX) * tileSize;
+      const offsetPxY = (center.y - centerTileY) * tileSize;
+
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, width, height);
+
+      const maxTile = Math.pow(2, zoom) - 1;
+      const tilePromises = [];
+
+      for (let dx = -2; dx <= 2; dx++) {
+        for (let dy = -2; dy <= 2; dy++) {
+          const tx = centerTileX + dx;
+          const ty = centerTileY + dy;
+          if (tx < 0 || ty < 0 || tx > maxTile || ty > maxTile) continue;
+
+          const drawX = Math.round(width / 2 - offsetPxX + dx * tileSize);
+          const drawY = Math.round(height / 2 - offsetPxY + dy * tileSize);
+          const satUrl = `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${zoom}/${ty}/${tx}`;
+
+          tilePromises.push(
+            loadTileWithCors(satUrl).then((tileImg) => {
+              if (tileImg) {
+                ctx.drawImage(tileImg, drawX, drawY, tileSize, tileSize);
+              }
+            })
+          );
+        }
+      }
+
+      await Promise.all(tilePromises);
+
+      // Dibujar retícula sutil y pin rojo de ubicación exacta en el centro
+      const cx = width / 2;
+      const cy = height / 2;
+
+      ctx.save();
+      // Halo de precisión
+      ctx.beginPath();
+      ctx.arc(cx, cy, 28, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(239, 68, 68, 0.25)';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+      ctx.stroke();
+
+      // Pin clásico rojo
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.bezierCurveTo(cx - 18, cy - 22, cx - 22, cy - 44, cx, cy - 44);
+      ctx.bezierCurveTo(cx + 22, cy - 44, cx + 18, cy - 22, cx, cy);
+      ctx.fillStyle = '#ef4444';
+      ctx.fill();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = '#ffffff';
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(cx, cy - 29, 6.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.restore();
+
+      // Etiqueta inferior con coordenadas exactas
+      const labelText = `COORDENADAS GPS: ${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
+      ctx.fillRect(14, height - 42, 395, 28);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(14, height - 42, 395, 28);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 14px Arial, sans-serif';
+      ctx.fillText(labelText, 24, height - 23);
+
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
+      state.mapImage = {
+        id: 'sat_' + Date.now(),
+        name: 'captura_satelital.jpg',
+        dataUrl,
+        width,
+        height,
+        mapScore: 100
+      };
+
+      const previewBox = document.getElementById('step1SatPreviewBox');
+      const previewImg = document.getElementById('step1SatPreviewImg');
+      if (previewBox && previewImg) {
+        previewImg.src = dataUrl;
+        previewBox.classList.remove('hidden');
+      }
+
+      renderMediaManagerUI();
+      updateDocumentPreview();
+      if (window.lucide) lucide.createIcons();
+
+      if (notify) {
+        showToast('¡Captura satelital generada automáticamente y lista en la hoja final!', 'success');
+      }
+    }
+
+    async function applyDetectedLocation(lat, lng, sourceLabel) {
       const coordsStr = `${Number(lat).toFixed(6)}, ${Number(lng).toFixed(6)}`;
       const input = document.getElementById('inputCoordenadas');
       if (input) input.value = coordsStr;
@@ -871,7 +1060,8 @@
       document.getElementById('placeResultsBox').classList.add('hidden');
       updateGoogleMapsLink(coordsStr);
       updateDocumentPreview();
-      showToast(`${sourceLabel}: ${coordsStr}`, 'success');
+      showToast(`${sourceLabel}: ${coordsStr} — Generando foto satelital...`, 'info');
+      await generateSatelliteImageFromCoords(Number(lat), Number(lng), state.satZoom, true);
     }
 
     async function searchLocationByQuery() {
@@ -885,7 +1075,7 @@
         return;
       }
 
-      // Si ya son coordenadas o un enlace de Google Maps, extraerlas directamente
+      // Si ya son coordenadas o un enlace de Google Maps, extraerlas directamente y tomar la captura satelital
       const directCoords = extractCoordsFromText(query);
       if (directCoords) {
         input.value = directCoords;
@@ -893,7 +1083,8 @@
         updateGoogleMapsLink(directCoords);
         updateDocumentPreview();
         resultsBox.classList.add('hidden');
-        showToast(`Coordenadas exactas listas: ${directCoords}`, 'success');
+        const [lat, lng] = directCoords.split(',').map(Number);
+        await generateSatelliteImageFromCoords(lat, lng, state.satZoom, true);
         return;
       }
 
@@ -2059,10 +2250,14 @@
       state.observaciones = '';
       state.propertyPhotos = [];
       state.mapImage = null;
+      state.lastCoords = null;
+      state.satZoom = 18;
 
       document.getElementById('inputCliente').value = '';
       document.getElementById('inputCoordenadas').value = '';
       document.getElementById('inputObservaciones').value = '';
+      const satBox = document.getElementById('step1SatPreviewBox');
+      if (satBox) satBox.classList.add('hidden');
       updateGoogleMapsLink('');
 
       renderMediaManagerUI();
